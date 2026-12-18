@@ -1,0 +1,2844 @@
+* {
+	box-sizing: border-box;
+}
+
+body {
+	margin: 0;
+	font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+	background: #1a1a1d;
+	color: #eee;
+}
+
+main {
+	max-width: 1100px;
+	margin: 0 auto;
+	padding: 24px 16px 48px;
+}
+
+h1 {
+	margin: 0 auto 16px;
+	text-align: center;
+}
+
+/* ---------- List tabs ---------- */
+#list-tabs {
+	display: flex;
+	gap: 6px;
+	margin-bottom: 16px;
+	padding-bottom: 4px;
+	overflow-x: auto; /* many lists: scroll the tab row, not the page */
+}
+
+.tab {
+	flex: 0 0 auto;
+	display: flex;
+	align-items: center;
+	max-width: 220px;
+	background: #2a2a2e;
+	border: 1px solid #444;
+	border-radius: 999px;
+}
+
+.tab.active {
+	background: #4a6fa5;
+	border-color: #6b8fc4;
+}
+
+.tab button {
+	background: none;
+	border-radius: 999px;
+	color: inherit;
+}
+
+.tab-open {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	min-width: 0;
+	padding: 5px 4px 5px 6px;
+}
+
+.tab-initials {
+	flex: 0 0 auto;
+	width: 22px;
+	height: 22px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 0.55rem;
+	font-weight: 700;
+	border-radius: 50%;
+	background: rgba(0, 0, 0, 0.35);
+	border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.tab-name {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 0.9rem;
+}
+
+.tab-delete {
+	padding: 4px 10px 4px 6px;
+	font-size: 1rem;
+	line-height: 1;
+	opacity: 0.5;
+}
+
+.tab-delete:hover {
+	opacity: 1;
+	color: #ff8a8a;
+	filter: none;
+}
+
+.tab-new {
+	flex: 0 0 auto;
+	padding: 6px 14px;
+	border: 1px dashed #666;
+	border-radius: 999px;
+	background: none;
+	color: #bbb;
+}
+
+.tab-new:hover {
+	color: #fff;
+	border-color: #aaa;
+}
+
+/* Editable title: subtle outline on hover, clearer while editing */
+#title {
+	width: fit-content;
+	max-width: 100%;
+	padding: 2px 10px;
+	border-radius: 6px;
+	outline: 1px dashed transparent;
+	cursor: text;
+	overflow-wrap: anywhere;
+}
+
+#title:hover {
+	outline-color: #555;
+}
+
+#title:focus {
+	outline: 1px solid #4a6fa5;
+	background: #2a2a2e;
+}
+
+h2 {
+	font-size: 1.1rem;
+	margin: 0 0 8px;
+}
+
+.hint {
+	font-weight: normal;
+	font-size: 0.85rem;
+	color: #999;
+}
+
+/* ---------- Tiers ---------- */
+#tiers {
+	border: 2px solid #000;
+	background: #000;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+
+.tier {
+	display: flex;
+	min-height: 122px; /* one 110px card + 6px padding top and bottom */
+	background: #2a2a2e;
+}
+
+.label {
+	flex: 0 0 90px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 2rem;
+	font-weight: bold;
+	color: #111;
+}
+
+.tier[data-tier="S"] .label { background: #ff7f7f; }
+.tier[data-tier="A"] .label { background: #ffbf7f; }
+.tier[data-tier="B"] .label { background: #ffdf7f; }
+.tier[data-tier="C"] .label { background: #ffff7f; }
+.tier[data-tier="D"] .label { background: #bfff7f; }
+.tier[data-tier="F"] .label { background: #7fbfff; }
+
+.dropzone {
+	flex: 1;
+	display: flex;
+	flex-wrap: wrap;
+	align-content: flex-start;
+	gap: 6px;
+	padding: 6px;
+	transition: background 0.15s;
+}
+
+.dropzone.over {
+	background: #3a3a40;
+}
+
+/* ---------- Cards ---------- */
+.card {
+	background: #4a6fa5;
+	color: #fff;
+	position: relative;
+	flex: 0 0 auto;
+	width: 110px;
+	height: 110px;
+	padding: 24px 6px 26px; /* top: list tag, bottom: ✎ / ▶ buttons */
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 2px;
+	text-align: center;
+	border-radius: 6px;
+	cursor: grab;
+	user-select: none;
+	line-height: 1.15;
+	overflow-wrap: break-word;
+	hyphens: auto; /* "Wolverhamp-ton" rather than "Wolverhampto / n" */
+	overflow: hidden;
+	box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+	-webkit-user-select: none;
+	-webkit-touch-callout: none; /* phones: holding a card picks it up, no copy/save menu */
+}
+
+/* Touch: the card being carried — lifted and outlined so it's easy to follow under the finger */
+.card.touch-dragging {
+	transform: scale(1.08);
+	outline: 2px solid #a78bfa;
+	box-shadow: 0 6px 16px rgba(0, 0, 0, 0.6);
+	z-index: 5;
+}
+
+/* YouTube cards: thumbnail background, darkened toward the bottom so the text stays readable */
+.card.has-thumb {
+	background-color: #222;
+	background-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.05) 20%, rgba(0, 0, 0, 0.8) 75%), var(--thumb);
+	background-size: cover;
+	background-position: center;
+	justify-content: flex-end;
+	text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+}
+
+/* Each line of text is clamped so it stays inside the fixed card, ending in "…" */
+.card span {
+	max-width: 100%;
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+}
+
+.card .name {
+	font-weight: 700;
+	font-size: 0.85rem;
+	-webkit-line-clamp: 2;
+	line-clamp: 2;
+}
+
+.card .name.long { font-size: 0.75rem; }
+.card .name.longer { font-size: 0.65rem; }
+
+.card .subtitle {
+	font-size: 0.65rem;
+	opacity: 0.8;
+	-webkit-line-clamp: 2;
+	line-clamp: 2;
+}
+
+/* Corner buttons: ✎ edit bottom-left, ▶ play bottom-right */
+.card .card-btn {
+	position: absolute;
+	bottom: 4px;
+	width: 20px;
+	height: 20px;
+	padding: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 0.65rem;
+	line-height: 1;
+	color: #fff;
+	background: rgba(0, 0, 0, 0.3);
+	border-radius: 50%;
+	text-decoration: none;
+	cursor: pointer;
+	opacity: 0.75;
+}
+
+.card .card-btn:hover,
+
+.card .card-btn:focus-visible {
+	opacity: 1;
+	background: rgba(0, 0, 0, 0.55);
+	filter: none;
+}
+
+/* Top-right: initials of the tier list the card belongs to */
+.card .list-tag {
+	position: absolute;
+	top: 4px;
+	right: 4px;
+	width: 20px;
+	height: 20px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 0.5rem;
+	font-weight: 700;
+	letter-spacing: 0.02em;
+	line-height: 1;
+	color: #fff;
+	background: rgba(0, 0, 0, 0.45);
+	border: 1px solid rgba(255, 255, 255, 0.35);
+	border-radius: 50%;
+	text-shadow: none;
+	cursor: default;
+}
+
+.card .edit-btn { left: 4px; }
+.card .play-btn {
+	right: 4px;
+	width: 40px; /* double width: easier to hit */
+	border-radius: 10px;
+	padding-left: 2px; /* optically centre the triangle */
+}
+
+.card .play-btn:hover,
+.card .play-btn:focus-visible {
+	background: #8b5cf6; /* purple highlight */
+	box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.45);
+}
+
+#toast {
+	position: fixed;
+	inset: 24px 24px auto auto;
+	margin: 0;
+	width: auto;
+	height: auto;
+	overflow: visible;
+	max-width: min(420px, calc(100vw - 48px));
+	padding: 10px 16px;
+	background: #3a3a40;
+	color: #eee;
+	border: 1px solid #555;
+	border-radius: 8px;
+	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+	z-index: 10;
+}
+
+#toast[hidden] {
+	display: none;
+}
+
+/* Error toast: red */
+#toast.error {
+	color: #ffd6d6;
+	background: #5a2a2a;
+	border-color: #c25555;
+}
+
+#confirm-dialog {
+	position: fixed;
+	inset: 24px auto auto 50%;
+	transform: translateX(-50%);
+	margin: 0;
+	width: min(360px, calc(100vw - 48px));
+	padding: 12px 16px;
+	background: #3a3a40;
+	color: #eee;
+	border: 1px solid #555;
+	border-radius: 8px;
+	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+
+#confirm-dialog::backdrop {
+	background: rgba(0, 0, 0, 0.3);
+}
+
+#confirm-dialog p {
+	margin: 0 0 12px;
+}
+
+#confirm-dialog .buttons {
+	justify-content: flex-end;
+}
+
+#confirm-dialog .buttons button {
+	min-width: 0;
+	padding: 6px 14px;
+}
+
+/* ---------- Edit dialog ---------- */
+dialog {
+	width: min(420px, calc(100vw - 32px));
+	padding: 20px;
+	border: 1px solid #444;
+	border-radius: 8px;
+	background: #2a2a2e;
+	color: #eee;
+}
+
+dialog::backdrop {
+	background: rgba(0, 0, 0, 0.6);
+}
+
+dialog h3 {
+	margin: 0 0 12px;
+}
+
+dialog form {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+}
+
+dialog label {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	font-size: 0.9rem;
+}
+
+dialog .optional {
+	color: #999;
+	font-size: 0.8rem;
+}
+
+dialog input {
+	font: inherit;
+	padding: 8px;
+	color: inherit;
+	background: #1a1a1d;
+	border: 1px solid #444;
+	border-radius: 6px;
+}
+
+dialog .buttons {
+	margin-top: 4px;
+}
+
+dialog .danger {
+	margin-right: auto;
+}
+
+.card:active {
+	cursor: grabbing;
+}
+
+/* The card being dragged: shown only in the row, where it would land — marked with a dashed outline */
+.card.dragging {
+	outline: 2px dashed #a78bfa;
+	outline-offset: 2px;
+}
+
+/* ---------- Toolbar & add pop-up ---------- */
+#toolbar {
+	margin: 20px 0 16px;
+}
+
+#add-dialog,
+#export-dialog {
+	width: min(640px, calc(100vw - 32px));
+}
+
+#export-dialog p {
+	margin: 0;
+}
+
+/* Share: Link | Raw toggle (bold = showing) */
+.share-mode {
+	display: flex;
+	gap: 6px;
+	margin: 8px 0;
+}
+
+.share-mode button[aria-pressed="true"] {
+	font-weight: 700;
+	outline: 2px solid #a78bfa;
+}
+
+/* The link is one long line: wrap it in the box */
+#export-dialog textarea.link {
+	white-space: pre-wrap;
+	word-break: break-all;
+	min-height: 120px;
+}
+
+/* Import from other tier lists (Add pop-up) */
+.import-lists {
+	margin: 0;
+	padding: 8px 12px 10px;
+	border: 1px solid #3a3a40;
+	border-radius: 6px;
+}
+
+.import-lists[hidden] {
+	display: none;
+}
+
+.import-lists legend {
+	padding: 0 4px;
+	font-size: 0.85rem;
+	color: #bbb;
+}
+
+#import-options {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	max-height: 30vh;
+	overflow-y: auto;
+}
+
+dialog label.judges-global {
+	flex-direction: row;
+	align-items: flex-start;
+	gap: 8px;
+	margin: 4px 0 10px;
+	font-size: 0.85rem;
+	cursor: pointer;
+}
+
+dialog label.import-option {
+	flex-direction: row;
+	align-items: center;
+	gap: 8px;
+	cursor: pointer;
+}
+
+.import-name {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.import-count {
+	font-size: 0.8rem;
+	color: #999;
+}
+
+/* A list with no cards: nothing to import */
+dialog label.import-option.empty {
+	opacity: 0.45;
+	cursor: default;
+}
+
+#add-dialog p {
+	margin: 0;
+}
+
+#add-dialog textarea,
+#export-dialog textarea {
+	min-height: 220px;
+	background: #1a1a1d;
+	white-space: pre;
+	tab-size: 16;
+}
+
+textarea {
+	width: 100%;
+	min-height: 90px;
+	padding: 10px;
+	font: inherit;
+	color: inherit;
+	background: #2a2a2e;
+	border: 1px solid #444;
+	border-radius: 6px;
+	resize: vertical;
+}
+
+.buttons {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+button {
+	font: inherit;
+	padding: 8px 16px;
+	border: none;
+	border-radius: 6px;
+	background: #4a6fa5;
+	color: #fff;
+	cursor: pointer;
+}
+
+button:hover { filter: brightness(1.15); }
+button.secondary { background: #555; }
+button.danger { background: #a54a4a; }
+button.success { background: #2e8b57; }
+button.purple { background: #6b4fa5; }
+
+button:disabled {
+	opacity: 0.45;
+	cursor: not-allowed;
+	filter: none;
+}
+
+/* Toolbar and tournament buttons all the same size */
+/* Every button in the tier list toolbar, tournament header and Locked bar: the same width, as small
+	as it can be — just wide enough for the longest label (measured by sizeButtons()) */
+#toolbar button,
+.t-head .buttons button,
+#locked-bar button {
+	box-sizing: border-box;
+	width: var(--btn-w, auto);
+	min-width: 0;
+	padding: 6px 10px;
+	white-space: nowrap;
+}
+
+dialog .buttons button {
+	min-width: 100px;
+}
+
+/* ---------- Top bar: list tabs + settings ---------- */
+#topbar {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+	margin-bottom: 16px;
+}
+
+#topbar #list-tabs {
+	flex: 1;
+	min-width: 0;
+	margin-bottom: 0;
+}
+
+/* ---------- Lists pop-up: tier lists as vertical tabs ---------- */
+#lists-dialog {
+	width: min(380px, calc(100vw - 32px));
+}
+
+/* The page behind the Lists pop-up is blurred */
+#lists-dialog::backdrop {
+	background: rgba(0, 0, 0, 0.3);
+	backdrop-filter: blur(4px);
+	-webkit-backdrop-filter: blur(4px);
+}
+
+#lists-dialog #list-tabs {
+	max-height: 60vh;
+	flex-direction: column;
+	gap: 6px;
+	margin: 0;
+	padding: 0 2px 0 0;
+	overflow-x: hidden;
+	overflow-y: auto; /* many lists: scroll the menu */
+}
+
+#lists-dialog .tab {
+	max-width: none;
+	width: 100%;
+	border-radius: 6px;
+}
+
+#lists-dialog .tab-open {
+	flex: 1;
+	justify-content: flex-start;
+	padding: 7px 4px 7px 8px;
+	text-align: left;
+}
+
+#lists-dialog .tab-new {
+	width: 100%;
+	border-radius: 6px;
+	text-align: center;
+	font-size: 1.2rem;
+	line-height: 1;
+}
+
+#topbar {
+	align-items: center;
+}
+
+
+.tab.finished .tab-name::after {
+	content: " ✓";
+	color: #8fd19e;
+}
+
+/* Toolbar: Judges · Add · Start on the left, Reset · Clear · Auto seed pushed to the far right */
+#toolbar .push-right {
+	margin-left: auto;
+}
+
+#toolbar .push-left {
+	margin-right: auto;
+}
+
+.push-right {
+	margin-left: auto;
+}
+
+.push-left {
+	margin-right: auto;
+}
+
+/* Auto seed: a checkbox styled like the toolbar buttons (same size); purple when on */
+.toggle-btn {
+	box-sizing: border-box;
+	min-width: 140px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	padding: 8px 12px;
+	color: #fff;
+	background: #555;
+	border-radius: 6px;
+	cursor: pointer;
+	user-select: none;
+}
+
+.toggle-btn:hover {
+	filter: brightness(1.15);
+}
+
+.toggle-btn:has(input:checked) {
+	background: #6b4fa5;
+}
+
+.toggle-btn input {
+	width: 16px;
+	height: 16px;
+	margin: 0;
+	accent-color: #8b5cf6;
+	cursor: pointer;
+}
+
+/* ---------- Stage tracker: Ranking → Tourney → Winner ---------- */
+#stages {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 6px 0;
+	margin: -4px 0 18px;
+	padding: 0;
+	list-style: none;
+	font-size: 0.9rem;
+	color: #888;
+}
+
+#stages li {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+
+#stages li + li::before {
+	content: "";
+	width: 40px;
+	height: 2px;
+	margin: 0 10px;
+	background: #444;
+}
+
+#stages .dot {
+	width: 22px;
+	height: 22px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 0.75rem;
+	font-weight: 700;
+	border: 2px solid #555;
+	border-radius: 50%;
+}
+
+#stages li.done { color: #8fd19e; }
+#stages li.done .dot { border-color: #2e8b57; background: #2e8b57; color: #fff; }
+#stages li.done + li::before { background: #2e8b57; }
+#stages li.current { color: #fff; font-weight: 600; }
+#stages li.current .dot { border-color: #4a6fa5; background: #4a6fa5; color: #fff; }
+
+/* ---------- Finished (locked) tier list ---------- */
+body.finished #toolbar,
+body.finished #pool-wrap {
+	display: none;
+}
+
+body.finished #tiers .edit-btn,
+body.finished #pool .edit-btn {
+	display: none;
+}
+
+body.finished #tiers .card,
+body.finished #pool .card {
+	cursor: default;
+}
+
+/* After Start: show either the tournament or the (read-only) tier list — picked in the stage tracker */
+body.finished:not(.show-tiers) #tiers,
+body.finished.show-tiers #tournament {
+	display: none;
+}
+
+/* Locked bar above the read-only tier list (where the toolbar was): Judge · Share · Unlock */
+#locked-bar {
+	display: none;
+	align-items: center;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: 8px 12px;
+	margin-bottom: 12px;
+	padding: 8px 12px;
+	color: #ccc;
+	background: #2a2a2e;
+	border: 1px solid #444;
+	border-radius: 8px;
+}
+
+body.finished.show-tiers #locked-bar {
+	display: flex;
+}
+
+/* Locked tier list looks like it did while ranking: Unranked shows too (read-only), so the rows keep
+	the same sizes; the Locked bar is the toolbar's height */
+body.finished.show-tiers #pool-wrap {
+	display: flex;
+}
+
+/* Buttons sit exactly like the toolbar's and the Tourney header's: flush with the edges, 8px apart,
+	12px above the tier list */
+#locked-bar {
+	gap: 8px;
+	padding: 0;
+	margin-bottom: 12px;
+	border: 0;
+	border-radius: 0;
+	background: none;
+}
+
+/* Title line: a small ☰ right next to the title, centred together */
+#title-row {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 10px;
+	margin-bottom: 8px;
+}
+
+/* ▾ title dropdown: switch tier list */
+.title-switch {
+	position: relative;
+	flex: none;
+}
+
+#list-drop-btn {
+	padding: 2px 9px;
+	font-size: 1rem;
+	line-height: 1.2;
+}
+
+.list-drop {
+	position: absolute;
+	top: calc(100% + 6px);
+	left: 0;
+	z-index: 40;
+	min-width: 260px;
+	max-height: 50vh;
+	overflow-y: auto;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	padding: 4px;
+	background: #1c1c20;
+	border: 1px solid #3a3a40;
+	border-radius: 6px;
+	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+.list-drop[hidden] {
+	display: none;
+}
+
+.list-drop-item {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	width: 100%;
+	padding: 6px 8px;
+	text-align: left;
+	color: inherit;
+	background: none;
+	border: 0;
+	border-radius: 4px;
+}
+
+.list-drop-item:hover,
+.list-drop-item:focus-visible {
+	background: rgba(139, 92, 246, 0.25);
+}
+
+.list-drop-item.current {
+	font-weight: 700;
+}
+
+.list-drop-name {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.list-drop-row {
+	display: flex;
+	align-items: center;
+}
+
+.list-drop-row .list-drop-item {
+	flex: 1;
+	min-width: 0;
+}
+
+.list-drop-del {
+	flex: none;
+	padding: 4px 10px;
+	font-size: 1rem;
+	line-height: 1;
+	color: inherit;
+	background: none;
+	border: 0;
+	opacity: 0.5;
+}
+
+.list-drop-del:hover,
+.list-drop-del:focus-visible {
+	opacity: 1;
+	color: #ff8a8a;
+}
+
+.list-drop-new {
+	justify-content: center;
+	margin-top: 2px;
+	font-size: 1.2rem;
+	line-height: 1;
+	border-top: 1px solid #3a3a40;
+	border-radius: 0 0 4px 4px;
+}
+
+.list-drop-icon {
+	width: 22px;
+	text-align: center;
+}
+
+#title { cursor: text; text-transform: uppercase; }
+
+.list-drop-check {
+	color: #b79cff;
+}
+
+#title-row h1 {
+	margin: 0;
+	min-width: 0;
+}
+
+
+/* Locked bar: Judge on the left; Share · Unlock on the right */
+#locked-bar {
+	justify-content: flex-start;
+}
+
+#locked-bar #share-btn {
+	margin-left: auto; /* Share · Unlock on the right */
+}
+
+/* Pan toggle: plain, bold while on */
+button.pan-toggle.on {
+	font-weight: 700;
+}
+
+body.finished #stages li {
+	cursor: pointer;
+}
+
+body.finished #stages li:hover {
+	color: #fff;
+}
+
+#stages li.viewing {
+	text-decoration: underline;
+	text-decoration-thickness: 2px;
+	text-underline-offset: 6px;
+}
+
+
+/* ---------- Tournament ---------- */
+#tournament {
+	margin-top: 24px;
+}
+
+.t-head {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	align-items: center;
+	gap: 8px;
+}
+
+.t-head h2 {
+	margin: 0;
+	font-size: 1.4rem;
+}
+
+.t-meta {
+	margin: 4px 0 0;
+	font-size: 0.85rem;
+	color: #999;
+}
+
+.seeding-meta {
+	margin-top: 12px;
+}
+
+/* Tourney info line: "N teams · knockout · …" with a small Seed button */
+/* Row under the bracket: Seed + team count centred, zoom controls far right */
+.t-info {
+	flex: none;
+	display: grid;
+	grid-template-columns: 1fr auto 1fr;
+	align-items: center;
+	gap: 6px 10px;
+	margin-top: 10px;
+}
+
+.t-info-mid {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+
+.t-info .pz-controls {
+	justify-self: end;
+}
+
+.t-info .t-meta {
+	margin: 0;
+}
+
+.t-info button.small {
+	padding: 2px 10px;
+	font-size: 0.75rem;
+	font-weight: 400;
+	line-height: 1.3;
+}
+
+/* Zoom controls in the row under the bracket, beside Seed — same small size as Seed */
+.t-info .pz-controls {
+	position: static;
+}
+
+.t-info .pz-controls button {
+	padding: 2px 10px;
+	font-size: 0.75rem;
+	line-height: 1.3;
+}
+
+/* Seed: plain, bold only while the seeding panel is open */
+.t-info button.seed-toggle.open {
+	font-weight: 700;
+}
+
+.t-section {
+	margin-top: 24px;
+}
+
+.t-section h3 {
+	margin: 0 0 4px;
+}
+
+.t-section .hint {
+	margin: 0 0 10px;
+	font-size: 0.85rem;
+	color: #999;
+}
+
+/* Tier colours for seed badges and chips */
+.tier-S { background: #ff7f7f; }
+.tier-A { background: #ffbf7f; }
+.tier-B { background: #ffdf7f; }
+.tier-C { background: #ffff7f; }
+.tier-D { background: #bfff7f; }
+.tier-F { background: #7fbfff; }
+.tier-U { background: #b0b0b0; } /* unranked, seeded by Auto seed */
+
+/* Compact, display-only copies of the cards */
+.card.mini {
+	width: 80px;
+	height: 80px;
+	padding: 20px 4px 6px;
+	cursor: default;
+}
+
+.card.mini .name { font-size: 0.68rem; -webkit-line-clamp: 3; line-clamp: 3; }
+.card.mini .name.long { font-size: 0.58rem; }
+.card.mini .name.longer { font-size: 0.5rem; }
+.card.mini .subtitle,
+.card.mini .list-tag {
+	display: none;
+}
+
+.card.mini .play-btn {
+	width: 28px;
+	height: 16px;
+	bottom: 3px;
+	right: 3px;
+	font-size: 0.5rem;
+}
+
+.card.mini.has-thumb {
+	padding-bottom: 20px;
+}
+
+.seed-badge {
+	position: absolute;
+	top: 3px;
+	left: 3px;
+	padding: 1px 4px;
+	font-size: 0.55rem;
+	font-weight: 700;
+	line-height: 1.3;
+	color: #111;
+	border-radius: 4px;
+	text-shadow: none;
+}
+
+.card.winner { box-shadow: 0 0 0 3px #9b7bd8; }
+.card.loser { opacity: 0.3; }
+
+/* The latest winner: its card in every round */
+.bracket .card.trace {
+	opacity: 1;
+	box-shadow: 0 0 0 3px #b79cff;
+}
+
+.match.playable { cursor: pointer; }
+
+/* Final waiting for the third-place play-off */
+.match.locked {
+	position: relative;
+	cursor: not-allowed;
+}
+
+.match.locked > .card,
+.match.locked > .slot-empty {
+	opacity: 0.45;
+}
+
+.lock-badge {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	transform: translate(-50%, -50%);
+	padding: 2px 6px;
+	font-family: "Cascadia Mono", Consolas, "DejaVu Sans Mono", Menlo, monospace;
+	font-size: 0.7rem;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	color: #f0d77a;
+	background: rgba(0, 0, 0, 0.75);
+	border: 1px solid #f0d77a;
+	pointer-events: none;
+}
+.match.playable:hover { border-color: #8b5cf6; box-shadow: 0 0 0 1px #8b5cf6; }
+
+/* ---------- Match pop-up (VS) ---------- */
+#match-dialog {
+	width: min(640px, calc(100vw - 32px));
+}
+
+.match-modal h3 {
+	margin: 0;
+	text-align: center;
+}
+
+.versus {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 16px;
+	flex-wrap: wrap;
+}
+
+.vs-side {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 10px;
+}
+
+/* Full-size cards in the pop-up — same card as the ranking (▶ opens the link) */
+.vs-side .card {
+	width: 170px;
+	height: 170px;
+	padding: 30px 10px 32px;
+	cursor: default;
+}
+
+.vs-side .card .name { font-size: 1.05rem; }
+.vs-side .card .name.long { font-size: 0.9rem; }
+.vs-side .card .name.longer { font-size: 0.78rem; }
+.vs-side .card .subtitle { font-size: 0.78rem; }
+.vs-side .card .seed-badge { font-size: 0.7rem; top: 5px; left: 5px; }
+.vs-side .card .list-tag { top: 5px; right: 5px; }
+
+.vs-side .card.winner { box-shadow: 0 0 0 4px #9b7bd8; }
+.vs-side .card.loser { opacity: 0.4; }
+
+.vs-side button {
+	min-width: 140px;
+	padding: 8px 12px;
+}
+
+/* ✓ Winner: purple */
+.vs-side button.won {
+	color: #fff;
+	background: #6b4fa5;
+	border-color: #8b5cf6;
+	font-weight: 700;
+}
+
+/* Terminal-style ASCII "VS" */
+.vs-art {
+	margin: 0;
+	font-family: "Cascadia Mono", Consolas, "DejaVu Sans Mono", Menlo, monospace;
+	font-size: 11px;
+	line-height: 1.05;
+	color: #c4b5fd;
+	user-select: none;
+}
+
+.match-close {
+	justify-content: center;
+}
+
+/* ---------- Judges ---------- */
+#judges-list {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+#judges-list li {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	padding: 6px 10px;
+	background: #1a1a1d;
+	border: 1px solid #444;
+	border-radius: 6px;
+}
+
+#judges-list li.judges-empty {
+	color: #999;
+	font-size: 0.85rem;
+}
+
+.judge-remove {
+	min-width: 0;
+	padding: 2px 10px;
+}
+
+.judge-add {
+	display: flex;
+	gap: 8px;
+}
+
+.judge-add input {
+	flex: 1;
+	min-width: 0;
+}
+
+/* Judges' voting panel in the VS pop-up */
+#vs-judges:not(:empty) {
+	padding-top: 10px;
+	border-top: 1px solid #3a3a40;
+}
+
+.judges-head {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	gap: 4px 12px;
+	margin-bottom: 8px;
+	font-weight: 600;
+}
+
+.judge-row {
+	display: grid;
+	grid-template-columns: minmax(80px, 1fr) 1fr 1fr;
+	align-items: center;
+	gap: 6px;
+	margin-bottom: 6px;
+}
+
+.judge-name {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.judge-row .vote {
+	min-width: 0;
+	padding: 6px 8px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	background: #3a3a40;
+}
+
+.judge-row .vote.active {
+	background: #2e8b57;
+}
+
+#vs-judges .hint {
+	margin: 4px 0 0;
+	font-size: 0.85rem;
+	color: #999;
+}
+
+/* ---------- Spin-the-wheel tie-breaker ---------- */
+/* Centred: hint on its own line, then the method dropdown and [ TIE BREAK ] */
+.spin-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	margin-top: 8px;
+}
+
+#vs-judges .judges-status {
+	text-align: center;
+}
+
+/* Space kept for the tie-breaker while judges are voting (no resize when a tie appears) */
+.spin-row.reserved {
+	visibility: hidden;
+}
+
+.spin-row .hint {
+	flex-basis: 100%;
+	margin: 0;
+	text-align: center;
+}
+
+.spin-row button.spin {
+	min-width: 160px;
+	font-weight: 700;
+	letter-spacing: 0.05em;
+}
+
+button.spin {
+	margin-top: 8px;
+	background: #6b4fa5;
+}
+
+.spin-row button.spin {
+	margin-top: 0;
+}
+
+.wheel-area {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 8px;
+}
+
+/* Tie-breaker overlay: covers the match (title, cards, judges) inside the pop-up, so its size never changes */
+.match-body {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: 12px; /* same spacing as the pop-up form */
+}
+
+.tb-overlay {
+	position: absolute;
+	inset: 0;
+	z-index: 5;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 8px;
+	overflow: auto;
+	background: #2a2a2e; /* the pop-up's own background */
+}
+
+.tb-overlay .wheel-area {
+	width: 100%;
+	max-height: 100%;
+}
+
+.tb-after {
+	justify-content: center;
+}
+
+.tb-after button.spin {
+	margin-top: 0;
+}
+
+
+.wheel-wrap {
+	position: relative;
+	width: min(240px, 70vw);
+}
+
+.wheel {
+	display: block;
+	width: 100%;
+	height: auto;
+	transform-origin: 50% 50%;
+}
+
+.wheel-pointer {
+	position: absolute;
+	top: -10px;
+	left: 50%;
+	z-index: 1;
+	transform: translateX(-50%);
+	font-size: 1.5rem;
+	line-height: 1;
+	color: #fff;
+}
+
+.wheel .seg-a { fill: #6b4fa5; stroke: #0b0b10; stroke-width: 1.5; }
+.wheel .seg-b { fill: #1f6f4a; stroke: #0b0b10; stroke-width: 1.5; }
+.wheel text { fill: #fff; font-size: 11px; font-weight: 700; }
+.wheel .hub { fill: #111; stroke: #c4b5fd; stroke-width: 2; }
+
+.wheel-result {
+	margin: 0;
+	font-size: 1.1rem;
+	font-weight: 700;
+	text-align: center;
+}
+
+/* ---------- Tie-breaker choice ---------- */
+select {
+	font: inherit;
+	padding: 6px 8px;
+	color: #eee;
+	background: #1a1a1d;
+	border: 1px solid #444;
+	border-radius: 6px;
+}
+
+.tb-default {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	font-size: 0.85rem;
+	color: #bbb;
+}
+
+/* Default tie-breaker pop-up: one large option per method */
+#tb-options {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.tb-option {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 2px;
+	width: 100%;
+	padding: 10px 12px;
+	text-align: left;
+	background: #2a2a2e;
+	border: 1px solid #444;
+}
+
+.tb-option.active {
+	border-color: #3fb950;
+	box-shadow: inset 3px 0 0 #3fb950;
+}
+
+.tb-option-label {
+	font-weight: 700;
+}
+
+.tb-option-desc {
+	font-size: 0.8rem;
+	color: #aaa;
+}
+
+
+.pen-status {
+	margin: 0;
+	min-height: 1.3em;
+	text-align: center;
+	color: #bbb;
+}
+
+/* Penalty shootout */
+.pen-board {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	width: 100%;
+	max-width: 460px;
+}
+
+.pen-row {
+	display: grid;
+	grid-template-columns: minmax(80px, 1fr) auto 2.5ch;
+	align-items: center;
+	gap: 10px;
+}
+
+.pen-name {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-weight: 600;
+}
+
+.pen-marks {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	font-size: 1.25rem;
+	line-height: 1;
+}
+
+.pen-mark { width: 1.2em; text-align: center; color: #777; }
+.pen-mark.kicking { color: #fff; }
+.pen-mark.goal { color: #3fb950; }
+.pen-mark.miss { color: #ff6b6b; }
+
+.pen-score {
+	font-size: 1.25rem;
+	font-weight: 700;
+	text-align: right;
+}
+
+/* ---------- ASCII-art tie-breakers (wheel, penalties, dice) ---------- */
+.tb-ascii {
+	margin: 0;
+	font-family: "Cascadia Mono", Consolas, "DejaVu Sans Mono", Menlo, monospace;
+	font-size: 0.95rem;
+	line-height: 1.2;
+	white-space: pre;
+	text-align: left;
+}
+
+/* Wheel */
+.wheel-ascii { font-size: clamp(0.7rem, 2.2vw, 0.95rem); }
+.wslot.team-a { color: #b79cff; }
+.wslot.team-b { color: #7ee0a8; }
+.wslot.on { color: #111; background: #f0d77a; }
+.wslot.won { color: #111; background: #b79cff; font-weight: 700; }
+.wneedle { color: #f0d77a; font-weight: 700; }
+
+/* Penalties scoreboard */
+.pen-ascii { font-size: clamp(0.7rem, 2.2vw, 0.95rem); }
+.pen-goal { color: #7ee0a8; font-weight: 700; }
+.pen-miss { color: #ff6b6b; font-weight: 700; }
+.pen-kick { color: #f0d77a; font-weight: 700; }
+.pen-pitch {
+	margin-top: 6px;
+	font-size: clamp(0.65rem, 2vw, 0.85rem);
+	line-height: 1.1;
+	color: #9a9aa5;
+}
+
+/* Dice (d20) */
+.dice-board {
+	display: flex;
+	justify-content: center;
+	gap: 36px;
+}
+
+.die-block {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 2px;
+	max-width: 200px;
+}
+
+.die {
+	margin: 0;
+	font-size: 1.15rem;
+	transition: transform 90ms ease-out; /* bounce and rock while tumbling */
+}
+.die-value { min-height: 1.2em; font-weight: 700; }
+.die-name {
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 0.85rem;
+	color: #bbb;
+}
+
+.die-block.win .die,
+.die-block.win .die-value { color: #3fb950; }
+.die-block.lose { opacity: 0.4; }
+
+/* Bracket */
+main {
+	max-width: none;
+	height: 100vh;
+	height: 100dvh;
+	display: flex;
+	flex-direction: column;
+	padding: clamp(12px, 2.5vmin, 32px) clamp(24px, 5vmin, 64px);
+}
+
+#topbar { margin-bottom: 8px; }
+h1 { margin-bottom: 8px; }
+#stages { margin-bottom: 12px; }
+
+#tiers { flex: none; }
+
+.tier {
+	flex: none;
+	min-height: var(--row-h, 64px);
+}
+
+/* Tier list: at least the window's height, taller when a row grows */
+body:not(.finished) main,
+body.show-tiers main {
+	height: auto;
+	min-height: 100vh;
+	min-height: 100dvh;
+}
+
+/* The tier list's wrapper: passes the layout straight through (normal mode) */
+#board,
+#board-inner {
+	flex: 1 0 auto;
+	display: flex;
+	flex-direction: column;
+}
+
+body.finished:not(.show-tiers) #board {
+	display: none; /* tournament showing */
+}
+
+#summary-row > .pz-controls {
+	display: none; /* only in Pan mode */
+}
+
+#summary-row #tier-summary {
+	margin-top: 0;
+}
+
+#summary-row #pan-btn {
+	justify-self: start; /* far left */
+}
+
+
+body.pan-board main {
+	height: 100vh;
+	height: 100dvh;
+}
+
+body.pan-board #board {
+	flex: 1 1 0;
+	min-height: 0;
+	position: relative;
+	overflow: hidden;
+	touch-action: none;
+	background: #151518;
+	border: 1px solid #3a3a40;
+	border-radius: 8px;
+}
+
+body.pan-board #board.panning {
+	cursor: grabbing;
+}
+
+body.pan-board #summary-row > .pz-controls {
+	display: flex;
+}
+
+body.pan-board #board-inner {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 100%;
+	transform-origin: 0 0;
+}
+
+/* While sizeCards() measures: the fixed layout where the rows share the window exactly */
+body.measure-rows main { height: 100vh; height: 100dvh; }
+body.measure-rows #tiers { flex: 3 1 0; min-height: 0; }
+body.measure-rows .tier { flex: 1 1 0; min-height: 64px; overflow: hidden; }
+body.measure-rows #pool-wrap { flex: 1.2 1 0; }
+body.measure-rows #pool { flex: 1 1 0; min-height: 0; overflow: hidden; }
+body.measure-rows #board,
+body.measure-rows #board-inner { position: static; flex: 1 1 0; min-height: 0; border: 0; }
+
+
+#toolbar {
+	margin: 0 0 12px;
+}
+
+/* Unranked: fills the rest of the window, and grows to show every card (no scrolling inside it) */
+#pool-wrap {
+	margin-top: 12px;
+	flex: 1 0 auto;
+	min-height: 150px;
+	display: flex;
+	flex-direction: column;
+}
+
+#pool {
+	flex: 1 0 auto;
+}
+
+
+body.finished:not(.show-tiers) #tournament {
+	flex: 1;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+	margin-top: 0;
+}
+
+body.finished:not(.show-tiers) .knockout-sec {
+	flex: 1;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+	margin-top: 12px;
+}
+
+body.finished:not(.show-tiers) .bracket-scroll {
+	flex: 1;
+	height: auto;
+	min-height: 240px;
+}
+
+body.finished:not(.show-tiers) #topbar { margin-bottom: 8px; }
+body.finished:not(.show-tiers) h1 { margin-bottom: 8px; }
+
+/* Bracket viewport: drag empty space to pan, scroll wheel to zoom */
+.bracket-scroll {
+	position: relative;
+	height: min(75vh, 900px);
+	overflow: hidden;
+	touch-action: none; /* we handle dragging ourselves */
+	user-select: none;
+	background: #151518;
+	border: 1px solid #3a3a40;
+	border-radius: 8px;
+}
+
+.bracket-scroll.panning {
+	cursor: grabbing;
+}
+
+.bracket {
+	position: absolute;
+	top: 0;
+	left: 0;
+	display: flex;
+	gap: 36px; /* room for the connector lines */
+	width: max-content;
+	padding: 12px;
+	transform-origin: 0 0;
+}
+
+/* Connector lines between rounds (drawn behind the matches) */
+.bracket-lines {
+	position: absolute;
+	top: 0;
+	left: 0;
+	z-index: 0;
+	overflow: visible;
+	pointer-events: none;
+}
+
+/* Dotted; the latest winner's path is solid purple */
+.bracket-lines path {
+	fill: none;
+	stroke: #5a5a64;
+	stroke-width: 2;
+	stroke-dasharray: 2 5;
+	stroke-linecap: round;
+}
+
+.bracket-lines path.done {
+	stroke: #9b7bd8;
+	stroke-dasharray: none;
+	stroke-width: 2.5;
+}
+
+.bracket > .round {
+	position: relative;
+	z-index: 1; /* matches above the lines */
+}
+
+.pz-controls {
+	position: absolute;
+	top: 8px;
+	right: 8px;
+	z-index: 2;
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.pz-controls.pz-left {
+	right: auto;
+	left: 8px;
+}
+
+.pz-controls button {
+	min-width: 0;
+	padding: 4px 12px;
+}
+
+.pz-zoom {
+	min-width: 3.5em;
+	font-size: 0.8rem;
+	text-align: right;
+	color: #999;
+}
+
+/* Centre column: Final + winner */
+.final-wrap {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 14px;
+}
+
+.round.centre .match {
+	border-color: rgba(212, 175, 55, 0.6);
+}
+
+/* Third-place play-off under the trophy */
+.third-wrap {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	margin-top: 10px;
+}
+
+.round.centre .third-wrap .match {
+	border-color: rgba(205, 127, 50, 0.6); /* bronze */
+}
+
+.trophy {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 6px;
+}
+
+.trophy-label {
+	font-size: 0.8rem;
+	font-weight: 600;
+	color: #f0d77a;
+}
+
+.round {
+	display: flex;
+	flex-direction: column;
+}
+
+.round h4 {
+	margin: 0 0 8px;
+	text-align: center;
+	font-size: 0.85rem;
+	color: #bbb;
+	white-space: nowrap;
+}
+
+.matches {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	justify-content: space-around;
+	gap: 10px;
+}
+
+.match {
+	display: flex;
+	justify-content: center;
+	gap: 6px;
+	padding: 6px;
+	background: #232327;
+	border: 1px solid #3a3a40;
+	border-radius: 8px;
+}
+
+.bracket .card.mini {
+	width: 64px;
+	height: 64px;
+	padding: 18px 3px 4px;
+}
+
+.bracket .card.mini .name { font-size: 0.58rem; }
+.bracket .card.mini .name.long { font-size: 0.5rem; }
+.bracket .card.mini .name.longer { font-size: 0.45rem; }
+.bracket .play-btn { display: none; }
+
+.slot-empty {
+	width: 64px;
+	height: 64px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 0.75rem;
+	color: #777;
+	border: 1px dashed #555;
+	border-radius: 6px;
+}
+
+/* Winner banner */
+.champion-banner {
+	display: flex;
+	flex-direction: column; /* Champion, then the card, then the name — centred */
+	align-items: center;
+	text-align: center;
+	gap: 10px;
+	margin-top: 16px;
+	padding: 14px 16px;
+	background: linear-gradient(90deg, rgba(212, 175, 55, 0.35), rgba(212, 175, 55, 0.05));
+	border: 1px solid rgba(212, 175, 55, 0.6);
+	border-radius: 10px;
+}
+
+.champion-label {
+	font-size: 0.85rem;
+	color: #f0d77a;
+	font-weight: 600;
+}
+
+.champion-name {
+	font-size: 2.2rem;
+	font-weight: 700;
+	line-height: 1.15;
+}
+
+.champion-label {
+	font-size: 1rem;
+}
+
+/* Bigger champion card in the banner (shows its subtitle too) */
+.champion-banner .card.mini {
+	width: 150px;
+	height: 150px;
+	padding: 26px 8px 28px;
+	box-shadow: 0 0 0 4px #d4af37;
+}
+
+.champion-banner .card.mini .name { font-size: 1rem; }
+.champion-banner .card.mini .name.long { font-size: 0.85rem; }
+.champion-banner .card.mini .name.longer { font-size: 0.72rem; }
+.champion-banner .card.mini .subtitle { display: -webkit-box; font-size: 0.72rem; }
+.champion-banner .card.mini .seed-badge { font-size: 0.65rem; }
+
+/* ---------- Champion page: Champion, then 2nd, then 3rd — stacked, full width, each with its
+	place number on the left in the same style as the S–F tier labels ---------- */
+/* Fills the full height available: Champion 3/5, 2nd 1/5, 3rd 1/5 */
+.champion-page {
+	flex: 1;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+	margin-top: 12px;
+}
+
+/* Boxes styled like the tier list: same frame, thin divider lines between rows, plain panels */
+.podium {
+	flex: 1;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	width: 100%;
+	background: #000;
+	border: 2px solid #000;
+}
+
+.podium .place-row { min-height: 0; overflow: hidden; }
+.podium .place-row.gold { flex: 3 1 0; }
+.podium .place-row.silver,
+.podium .place-row.bronze { flex: 1 1 0; }
+
+/* Each section scales its contents to its share of the height (cqh = % of the section's height) */
+.podium .place-row .champion-banner,
+.podium .place-row .podium-place {
+	container-type: size;
+	overflow: hidden;
+	justify-content: center;
+}
+
+.podium .champion-banner .card.mini {
+	flex: none;
+	width: clamp(70px, 30cqh, 170px);
+	height: clamp(70px, 30cqh, 170px);
+}
+
+/* Video takes the rest of the Champion section's height, 16:9 */
+.podium .champion-video {
+	flex: none;
+	height: max(60px, calc(100cqh - clamp(70px, 30cqh, 170px) - 50px));
+	width: auto;
+	max-width: 100%;
+	aspect-ratio: 16 / 9;
+}
+
+.podium .podium-place {
+	gap: 4px;
+	padding: 8px 16px;
+}
+
+.podium .podium-place .card.mini,
+.podium .podium-place .slot-empty {
+	flex: none;
+	width: clamp(36px, calc(100cqh - 60px), 90px);
+	height: clamp(36px, calc(100cqh - 60px), 90px);
+	padding: 12px 4px 14px;
+}
+
+.podium .place-row .champion-banner,
+.podium .place-row .podium-place {
+	background: #2a2a2e;
+	border: 0;
+	border-radius: 0;
+}
+
+.place-row {
+	display: flex;
+	align-items: stretch;
+}
+
+.place-row > :last-child {
+	flex: 1;
+	min-width: 0;
+}
+
+.place-row.gold { --place: #d4af37; }
+.place-row.silver { --place: #c0c0c0; }
+.place-row.bronze { --place: #cd7f32; }
+
+/* The number: same as the S–F tier labels */
+.place-label {
+	flex: 0 0 90px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 2rem;
+	font-weight: bold;
+	color: #111;
+	background: var(--place);
+}
+
+.podium .champion-banner {
+margin-top: 0;
+}
+
+/* 2nd / 3rd: full width, stacked — label, card, then the name */
+.podium-place {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	padding: 12px 16px;
+	text-align: center;
+	border: 1px solid;
+	border-radius: 10px;
+}
+
+.podium-place.silver {
+	border-color: rgba(192, 192, 192, 0.6);
+	background: linear-gradient(90deg, rgba(192, 192, 192, 0.25), rgba(192, 192, 192, 0.04));
+}
+
+.podium-place.bronze {
+	border-color: rgba(205, 127, 50, 0.6);
+	background: linear-gradient(90deg, rgba(205, 127, 50, 0.25), rgba(205, 127, 50, 0.04));
+}
+
+.podium-label { font-weight: 700; font-size: 1.1rem; }
+.podium-place.silver .podium-label { color: #d6d6de; }
+.podium-place.bronze .podium-label { color: #e0a36a; }
+
+.podium-name {
+	max-width: 200px;
+	font-size: 1.3rem;
+	font-weight: 700;
+	line-height: 1.15;
+}
+
+.podium-place .card.mini,
+.podium-place .slot-empty {
+	width: 90px;
+	height: 90px;
+}
+
+.podium-place .card.mini { padding: 20px 5px 22px; }
+.podium-place .card.mini .name { font-size: 0.85rem; }
+.podium-place .card.mini .play-btn { width: 36px; height: 18px; bottom: 5px; right: 5px; font-size: 0.6rem; }
+.podium-place.silver .card.mini { box-shadow: 0 0 0 3px #c0c0c0; }
+.podium-place.bronze .card.mini { box-shadow: 0 0 0 3px #cd7f32; }
+
+/* Video pop-up */
+#video-dialog {
+	width: min(900px, calc(100vw - 32px));
+}
+
+.video-modal h3 {
+	margin: 0;
+	text-align: center;
+}
+
+#video-frame iframe {
+	display: block;
+	width: 100%;
+	aspect-ratio: 16 / 9;
+	border: 0;
+	border-radius: 8px;
+	background: #000;
+}
+
+/* No video: an empty outline the same size */
+.video-placeholder {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+	aspect-ratio: 16 / 9;
+	border: 2px dashed #555;
+	border-radius: 8px;
+	color: #999;
+}
+
+/* ▶ in the outline: opens a link that can't play here, in a new tab */
+.video-placeholder .placeholder-play {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 96px;
+	height: 64px;
+	padding-left: 4px; /* optically centre the triangle */
+	font-size: 2rem;
+	color: #fff;
+	text-decoration: none;
+	background: rgba(0, 0, 0, 0.55);
+	border: 1px solid rgba(255, 255, 255, 0.35);
+	border-radius: 16px;
+}
+
+.video-placeholder .placeholder-play:hover,
+.video-placeholder .placeholder-play:focus-visible {
+	background: #8b5cf6;
+	box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.45);
+}
+
+/* Tier letters under the video */
+.rank-picker {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 8px;
+	margin-top: 14px;
+}
+
+.rank-picker[hidden] { display: none; }
+
+.rank-picker .rank-opt {
+	width: 52px;
+	height: 52px;
+	padding: 0;
+	font-size: 1.5rem;
+	font-weight: 700;
+	border-radius: 0; /* square, no rounding */
+}
+
+/* Plain until picked — only the chosen tier shows its colour */
+.rank-picker .rank-opt:not(.picked) {
+	color: #ddd;
+	background: #3a3a40;
+}
+
+.rank-picker .rank-opt:not(.picked):hover { background: #4a4a52; }
+.rank-picker .rank-opt.picked { color: #111; box-shadow: none; }
+
+/* Locked tier list: no ranking, so cards without a link have no ▶ */
+body.finished .card .play-btn.no-link { display: none; }
+
+/* Champion's video (when the page is served over http/https) */
+.champion-video {
+	width: min(560px, 100%);
+	aspect-ratio: 16 / 9;
+	margin-top: 4px;
+	border: 0;
+	border-radius: 8px;
+	box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+}
+
+/* ▶ inside the champion's card, at the normal (full card) size */
+.champion-banner .card.mini .play-btn {
+	width: 40px;
+	height: 20px;
+	bottom: 6px;
+	right: 6px;
+	font-size: 0.65rem;
+}
+
+/* Bigger champion card in the middle of the bracket */
+.bracket .trophy .card.mini,
+.bracket .trophy .slot-empty {
+	width: 104px;
+	height: 104px;
+}
+
+.bracket .trophy .card.mini {
+	padding: 22px 5px 6px;
+	box-shadow: 0 0 0 3px #d4af37;
+}
+
+.bracket .trophy .card.mini .name { font-size: 0.8rem; }
+.bracket .trophy .card.mini .name.long { font-size: 0.68rem; }
+.bracket .trophy .card.mini .name.longer { font-size: 0.6rem; }
+
+.trophy-label {
+	font-size: 0.95rem;
+}
+
+/* Seeding list */
+/* Seeding button is purple while the list is showing */
+button.active {
+	background: #6b4fa5;
+}
+
+.seeding-list {
+	margin: 12px 0 0;
+	padding: 10px 12px;
+	background: #232327;
+	border: 1px solid #3a3a40;
+	border-radius: 8px;
+	list-style: none;
+	columns: 220px 4; /* flows into up to 4 columns */
+	column-gap: 16px;
+}
+
+/* Seeding panel: vertical, down the left of the bracket viewport (opened by Seed in the info line);
+	one seed per line; it scrolls on its own if the list is long */
+.seed-panel {
+	position: absolute;
+	top: 8px;
+	left: 8px;
+	z-index: 3;
+	width: min(320px, calc(100% - 16px));
+	max-height: calc(100% - 16px);
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	padding: 10px 12px;
+	overflow: auto;
+	cursor: auto;
+	user-select: text;
+	background: #1c1c20;
+	border: 1px solid #3a3a40;
+	border-radius: 8px;
+	box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+}
+
+.seed-panel .seeding-meta {
+	margin: 0;
+}
+
+.seed-panel .seeding-list {
+	margin: 0;
+	padding: 0;
+	background: none;
+	border: 0;
+	columns: auto; /* one column: one seed per line */
+}
+
+.seed-panel .seeding-list li {
+	white-space: nowrap;
+}
+
+.seeding-list li {
+	break-inside: avoid;
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	padding: 2px 0;
+	font-size: 0.85rem;
+}
+
+.seed-num {
+	width: 2.6em;
+	color: #999;
+}
+
+.tier-chip {
+	padding: 0 5px;
+	font-size: 0.7rem;
+	font-weight: 700;
+	color: #111;
+	border-radius: 3px;
+}
+
+/* ---------- Tier summary (under the Unranked box) ---------- */
+#tier-summary {
+	flex: none;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: 4px 8px;
+	margin-top: 8px;
+	font-size: 0.85rem;
+}
+
+.sum-item {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+}
+
+.sum-item.empty {
+	opacity: 0.45;
+}
+
+.sum-count {
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+}
+
+.sum-label {
+	color: #aaa;
+}
+
+/* Tier letter in a small square — outline only, no tier colours */
+.sum-tier {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 1.5em;
+	height: 1.5em;
+	font-size: 0.8rem;
+	font-weight: 700;
+	line-height: 1;
+	color: #ccc;
+	border: 1px solid #666;
+}
+
+.sum-sep {
+	color: #666;
+}
+
+/* Tournament showing: no tiers, so no summary */
+body.finished:not(.show-tiers) #summary-row {
+	display: none;
+}
+
+/* ---------- Pool ---------- */
+#pool {
+	min-height: 100px;
+	background: #2a2a2e;
+	border: 2px dashed #555;
+	border-radius: 6px;
+}
+
+
+/* =====================================================================
+	Terminal theme (always on: <body class="terminal">) — the whole page in the style of the ASCII "VS":
+	monospace, near-black, lavender phosphor glow, square corners, [ BUTTONS ]
+	===================================================================== */
+body.terminal {
+	--t-fg: #c4b5fd;
+	--t-dim: #8b7fc0;
+	--t-line: rgba(196, 181, 253, 0.45);
+	--t-bg: #07060b;
+	--t-panel: #0e0b17;
+	--t-glow: none; /* no glow */
+	--t-font: "Cascadia Mono", Consolas, "DejaVu Sans Mono", Menlo, monospace;
+	background: var(--t-bg);
+	color: var(--t-fg);
+	font-family: var(--t-font);
+}
+
+body.terminal button,
+body.terminal input,
+body.terminal textarea,
+body.terminal .toggle-btn {
+	font-family: var(--t-font);
+}
+
+body.terminal h1,
+body.terminal h2,
+body.terminal h3,
+body.terminal h4,
+body.terminal .champion-name,
+body.terminal .label {
+	text-shadow: var(--t-glow);
+}
+
+/* Title: > TIER LIST */
+body.terminal #title {
+	text-transform: uppercase;
+	letter-spacing: 0.08em;
+	border-radius: 0;
+}
+
+body.terminal #title:hover { outline-color: var(--t-line); }
+body.terminal #title:focus { outline: 1px solid var(--t-fg); background: var(--t-panel); }
+
+body.terminal .hint,
+body.terminal .t-meta,
+body.terminal .optional {
+	color: var(--t-dim);
+}
+
+/* Buttons: [ LABEL ] outlined, invert on hover */
+body.terminal button,
+body.terminal .toggle-btn {
+	background: transparent;
+	color: var(--t-fg);
+	border: 1px solid var(--t-line);
+	border-radius: 0;
+	text-transform: uppercase;
+	letter-spacing: 0.05em;
+}
+
+
+body.terminal .tb-option { text-transform: none; border-style: dashed; }
+body.terminal .tb-option.active { border-style: solid; border-color: #8fe3a8; box-shadow: inset 3px 0 0 #8fe3a8; }
+body.terminal .tb-option-desc { color: var(--t-dim); }
+body.terminal .tb-option:hover .tb-option-desc { color: var(--t-bg); }
+
+body.terminal button:hover,
+body.terminal .toggle-btn:hover {
+	filter: none;
+	background: var(--t-fg);
+	color: var(--t-bg);
+}
+
+body.terminal button:hover::before,
+body.terminal button:hover::after {
+	color: var(--t-bg);
+}
+
+body.terminal button.danger { color: #ff8a8a; border-color: rgba(255, 138, 138, 0.55); }
+body.terminal button.danger:hover { background: #ff8a8a; color: var(--t-bg); }
+body.terminal button.success,
+body.terminal button.active { color: #8fe3a8; border-color: rgba(143, 227, 168, 0.6); }
+body.terminal button.success:hover,
+body.terminal button.active:hover { background: #8fe3a8; color: var(--t-bg); }
+body.terminal button.purple { color: #b79cff; border-color: #a78bfa; }
+body.terminal button.purple:hover { background: #a78bfa; color: var(--t-bg); }
+
+body.terminal .vs-side button.won {
+	color: #b79cff;
+	background: rgba(139, 92, 246, 0.2);
+	border-color: #a78bfa;
+	font-weight: 700;
+}
+
+body.terminal .vs-side button.won:hover { color: var(--t-bg); background: #a78bfa; }
+body.terminal .sum-label,
+body.terminal .sum-sep { color: var(--t-dim); }
+body.terminal .sum-tier { color: var(--t-fg); border-color: var(--t-line); }
+body.terminal .import-lists { border: 1px dashed var(--t-line); border-radius: 0; }
+body.terminal .import-lists legend,
+body.terminal .import-count { color: var(--t-dim); }
+body.terminal .import-option input,
+body.terminal .judges-global input { accent-color: var(--t-fg); }
+body.terminal .video-placeholder { border: 1px dashed var(--t-line); border-radius: 0; color: var(--t-dim); }
+body.terminal .video-placeholder .placeholder-play { color: var(--t-fg); background: transparent; border-color: var(--t-line); border-radius: 0; }
+body.terminal .video-placeholder .placeholder-play:hover { color: var(--t-bg); background: var(--t-fg); box-shadow: none; }
+
+body.terminal .rank-picker .rank-opt:not(.picked) {
+	color: var(--t-fg);
+	background: transparent;
+	border: 1px solid var(--t-line);
+}
+
+body.terminal .rank-picker .rank-opt:not(.picked):hover { color: var(--t-bg); background: var(--t-fg); }
+
+body.terminal .rank-picker .rank-opt.picked {
+	color: var(--tier); /* the letter in the tier colour — like the tier rows */
+	background: transparent;
+	border: 1px solid var(--tier);
+	box-shadow: none; /* no glow */
+	text-shadow: none;
+}
+
+body.terminal button:disabled { opacity: 0.35; }
+body.terminal button:disabled:hover { background: transparent; color: var(--t-fg); }
+
+body.terminal .toggle-btn:has(input:checked) {
+	background: rgba(139, 92, 246, 0.25);
+	border-color: var(--t-fg);
+}
+
+body.terminal .toggle-btn input { accent-color: var(--t-fg); }
+
+body.terminal .tab,
+body.terminal .tab-new {
+	background: transparent;
+	border: 1px solid var(--t-line);
+	border-radius: 0;
+}
+
+body.terminal .tab.active {
+	background: rgba(139, 92, 246, 0.2);
+	border-color: var(--t-fg);
+}
+
+body.terminal .tab button,
+body.terminal .tab-initials {
+	border-radius: 0;
+}
+
+body.terminal .tab-new { color: var(--t-fg); }
+
+body.terminal .list-drop {
+	background: var(--t-bg);
+	border: 1px solid var(--t-line);
+	border-radius: 0;
+}
+
+body.terminal .list-drop-item {
+	font-family: var(--t-font);
+	color: var(--t-fg);
+	background: none;
+	border: 0;
+	border-radius: 0;
+	text-transform: none;
+}
+
+body.terminal .list-drop-item:hover,
+body.terminal .list-drop-item:focus-visible {
+	color: var(--t-fg);
+	background: rgba(139, 92, 246, 0.25);
+}
+
+body.terminal .list-drop-item .tab-initials { border-radius: 0; }
+
+body.terminal .list-drop-del {
+	color: var(--t-fg);
+	background: none;
+	border: 0;
+	border-radius: 0;
+}
+
+body.terminal .list-drop-del:hover { color: #ff8a8a; background: none; }
+
+body.terminal #lists-dialog .tab,
+body.terminal #lists-dialog .tab-new { border-radius: 0; }
+
+body.terminal #stages { color: var(--t-dim); }
+body.terminal #stages .dot { border-radius: 0; border-color: var(--t-line); }
+body.terminal #stages li + li::before { background: none; border-top: 1px dashed var(--t-line); height: 0; }
+body.terminal #stages li.current,
+body.terminal #stages li.done { color: var(--t-fg); text-shadow: var(--t-glow); }
+body.terminal #stages li.current .dot { background: rgba(139, 92, 246, 0.35); border-color: var(--t-fg); }
+body.terminal #stages li.done .dot { background: transparent; border-color: #8fe3a8; color: #8fe3a8; }
+
+/* Tiers: glowing letters in their tier colour instead of pastel blocks */
+body.terminal #tiers {
+	background: var(--t-line);
+	border: 1px solid var(--t-line);
+}
+
+/* Neon terminal tier palette (still red → blue from S to F) */
+body.terminal {
+	--tier-S: #ff4d6d;
+	--tier-A: #ff9f43;
+	--tier-B: #ffd43b;
+	--tier-C: #a9e34b;
+	--tier-D: #3bc9db;
+	--tier-F: #748ffc;
+	--tier-U: #adb5bd;
+}
+
+body.terminal .tier { background: var(--t-panel); }
+body.terminal .tier .label {
+	background: var(--t-bg);
+	border-right: 1px solid var(--t-line);
+	color: var(--tier);
+	box-shadow: none;
+	text-shadow: none;
+}
+
+body.terminal .tier[data-tier="S"] { --tier: var(--tier-S); }
+body.terminal .tier[data-tier="A"] { --tier: var(--tier-A); }
+body.terminal .tier[data-tier="B"] { --tier: var(--tier-B); }
+body.terminal .tier[data-tier="C"] { --tier: var(--tier-C); }
+body.terminal .tier[data-tier="D"] { --tier: var(--tier-D); }
+body.terminal .tier[data-tier="F"] { --tier: var(--tier-F); }
+
+body.terminal .tier-S { --tier: var(--tier-S); }
+body.terminal .tier-A { --tier: var(--tier-A); }
+body.terminal .tier-B { --tier: var(--tier-B); }
+body.terminal .tier-C { --tier: var(--tier-C); }
+body.terminal .tier-D { --tier: var(--tier-D); }
+body.terminal .tier-F { --tier: var(--tier-F); }
+body.terminal .tier-U { --tier: var(--tier-U); }
+body.terminal .seed-badge,
+
+body.terminal .tier-chip {
+	background: rgba(7, 6, 11, 0.85);
+	color: var(--tier);
+	box-shadow: inset 0 0 0 1px var(--tier);
+}
+
+body.terminal .dropzone.over { background: rgba(139, 92, 246, 0.12); }
+body.terminal #pool,
+
+body.terminal .seed-panel {
+	background: var(--t-panel);
+	border: 1px solid var(--t-line);
+	border-radius: 0;
+}
+
+/* Locked bar: no outline or panel of its own — only the message is outlined (red) */
+body.terminal #locked-bar {
+	background: none;
+	border-color: transparent;
+}
+
+body.terminal .seed-panel .seeding-list {
+	background: none;
+	border: 0;
+}
+
+body.terminal .seeding-list,
+body.terminal .match {
+	background: var(--t-panel);
+	border: 1px dashed var(--t-line);
+	border-radius: 0;
+}
+
+body.terminal .card {
+	background-color: #15102a;
+	border: 1px solid var(--t-line);
+	border-radius: 0;
+	box-shadow: none;
+}
+
+body.terminal .card .card-btn,
+body.terminal .card .list-tag,
+body.terminal .seed-badge,
+body.terminal .tier-chip,
+body.terminal .slot-empty { border-radius: 0; }
+body.terminal .card.winner { box-shadow: 0 0 0 2px #a78bfa; }
+body.terminal .vs-side .card.winner { box-shadow: 0 0 0 3px #a78bfa; }
+body.terminal .bracket .card.trace { box-shadow: 0 0 0 3px #c4b5fd; }
+.bracket.finished .card.winner:not(.trace),
+body.terminal .bracket.finished .card.winner:not(.trace) { box-shadow: none; }
+
+body.terminal dialog {
+	background: var(--t-bg);
+	color: var(--t-fg);
+	border: 3px double var(--t-fg);
+	border-radius: 0;
+}
+
+body.terminal dialog input,
+body.terminal dialog textarea,
+body.terminal #add-dialog textarea {
+	background: var(--t-panel);
+	color: var(--t-fg);
+	border: 1px solid var(--t-line);
+	border-radius: 0;
+}
+
+body.terminal #judges-list li,
+body.terminal #vs-judges:not(:empty) {
+	background: transparent;
+	border-color: var(--t-line);
+	border-radius: 0;
+}
+
+body.terminal #judges-list li { border-style: dashed; }
+body.terminal #vs-judges .hint { color: var(--t-dim); }
+body.terminal .wheel text { font-family: var(--t-font); }
+body.terminal .wheel .seg-a,
+body.terminal .wheel .seg-b { stroke: var(--t-bg); }
+body.terminal .wheel-pointer { color: var(--t-fg); }
+
+body.terminal select {
+	font-family: var(--t-font);
+	color: var(--t-fg);
+	background: var(--t-bg);
+	border: 1px solid var(--t-line);
+	border-radius: 0;
+}
+
+body.terminal .bracket-scroll,
+body.terminal.pan-board #board {
+	background: var(--t-panel);
+	border: 1px solid var(--t-line);
+	border-radius: 0;
+}
+
+body.terminal .pz-zoom { color: var(--t-dim); }
+body.terminal .tb-overlay { background: var(--t-bg); }
+
+body.terminal .tb-default,
+body.terminal .pen-status,
+body.terminal .die-name { color: var(--t-dim); }
+body.terminal .tb-ascii { font-family: var(--t-font); }
+
+body.terminal #confirm-dialog {
+	background: var(--t-bg);
+	color: var(--t-fg);
+	border: 1px solid var(--t-fg);
+	border-radius: 0;
+}
+
+body.terminal #toast.error {
+	color: #ff8a8a;
+	border-color: #ff8a8a;
+}
+
+body.terminal #toast {
+	background: var(--t-bg);
+	color: var(--t-fg);
+	border: 1px solid var(--t-fg);
+	border-radius: 0;
+}
+
+body.terminal .champion-banner {
+	background: var(--t-panel);
+	border: 3px double #d4af37;
+	border-radius: 0;
+}
+
+body.terminal .champion-banner .card.mini,
+body.terminal .bracket .trophy .card.mini {
+	border-radius: 0;
+}
+
+body.terminal .place-label {
+	background: var(--t-bg);
+	border-right: 1px solid var(--t-line);
+	color: var(--place);
+	box-shadow: inset 4px 0 0 var(--place);
+	text-shadow: var(--t-glow);
+}
+
+body.terminal .podium {
+	background: var(--t-line);
+	border: 1px solid var(--t-line);
+}
+
+body.terminal .podium .champion-banner,
+
+body.terminal .podium .podium-place {
+	background: var(--t-panel);
+	border: 0;
+	border-radius: 0;
+}
+
+body.terminal .podium-place .card.mini { border-radius: 0; }
+
+body.terminal .bracket-lines path { stroke: var(--t-line); }
+body.terminal .bracket-lines path.done { stroke: #a78bfa; }
+
+body.terminal .champion-video,
+
+body.terminal #video-frame iframe {
+	border-radius: 0;
+	border: 1px solid var(--t-line);
+}
+
+@media (min-width: 601px) {
+	#tiers .tier .card,
+	#pool .card {
+		--s: var(--card-s, 110px);
+		width: var(--s);
+		height: var(--s);
+		padding: calc(var(--s) * 0.2) 4px calc(var(--s) * 0.22);
+	}
+
+	#tiers .tier .card .name,
+	#pool .card .name { font-size: clamp(0.55rem, calc(var(--s) * 0.12), 0.85rem); }
+	#tiers .tier .card .name.long,
+	#pool .card .name.long { font-size: clamp(0.5rem, calc(var(--s) * 0.105), 0.75rem); }
+	#tiers .tier .card .name.longer,
+	#pool .card .name.longer { font-size: clamp(0.45rem, calc(var(--s) * 0.095), 0.65rem); }
+	#tiers .tier .card .subtitle,
+	#pool .card .subtitle { font-size: clamp(0.5rem, calc(var(--s) * 0.09), 0.65rem); }
+}
+
+@media (max-width: 600px) {
+	main {
+		height: auto;
+		min-height: 100dvh;
+		padding: 8px 16px;
+	}
+
+	#tiers,
+	.tier,
+	#pool-wrap { flex: none; }
+	.tier { min-height: 92px; }
+	#pool { min-height: 100px; }
+}
+
+@media (max-width: 600px) {
+	.podium { flex: none; height: 85vh; }
+}
+
+@media (max-width: 600px) {
+	.place-label { flex-basis: 56px; font-size: 1.5rem; }
+}
+
+@media (max-width: 600px) {
+	.tier { min-height: 92px; }
+	.label {
+		flex-basis: 56px;
+		font-size: 1.5rem;
+	}
+	.card {
+		width: 80px;
+		height: 80px;
+		padding: 18px 4px 20px;
+	}
+	.card .list-tag {
+		top: 2px;
+		right: 2px;
+		width: 16px;
+		height: 16px;
+		font-size: 0.45rem;
+	}
+	.card .card-btn {
+		width: 16px;
+		height: 16px;
+		bottom: 2px;
+		font-size: 0.55rem;
+	}
+	.card .edit-btn { left: 2px; }
+	.card .play-btn { right: 2px; width: 32px; border-radius: 8px; }
+	.card .name { font-size: 0.7rem; }
+	.card .name.long { font-size: 0.56rem; }
+	.card .name.longer { font-size: 0.52rem; }
+	.card .subtitle { font-size: 0.6rem; -webkit-line-clamp: 1; line-clamp: 1; }
+}

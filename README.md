@@ -8,8 +8,12 @@
 
 ### [regexParse][1.6]
 
-[1.2]: https://coriandar.github.io/smallProjects/paperScissorsRock/paperScissorsRock.html
-[1.3]: https://coriandar.github.io/smallProjects/taskList/taskList.html
-[1.4]: https://coriandar.github.io/smallProjects/pokeLoop/pokeLoop.html
-[1.5]: https://coriandar.github.io/smallProjects/dadJoke/dadJoke.html
-[1.6]: https://coriandar.github.io/smallProjects/regexParse/
+### [tourney][1.7]
+
+
+[1.2]: https://coriandar.github.io/fun/paperScissorsRock/paperScissorsRock.html
+[1.3]: https://coriandar.github.io/fun/taskList/taskList.html
+[1.4]: https://coriandar.github.io/fun/pokeLoop/pokeLoop.html
+[1.5]: https://coriandar.github.io/fun/dadJoke/dadJoke.html
+[1.6]: https://coriandar.github.io/fun/regexParse/
+[1.7]: https://coriandar.github.io/fun/tourney/
