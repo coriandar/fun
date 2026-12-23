@@ -1,3 +1,7 @@
+export const TIERS = ["S", "A", "B", "C", "D", "F"];
+export const DEFAULT_TITLE = "LIST";
+const URL_RE = /https?:\/\/\S+/i;
+
 export function readJSON(key) {
 	try {
 		return JSON.parse(localStorage.getItem(key));
@@ -20,11 +24,6 @@ export function hostnameOf(url) {
 	}
 }
 
-export function updateTooltip(card) {
-	const { name, subtitle, linkTitle } = card.dataset;
-	card.title = [name, subtitle || linkTitle].filter(Boolean).join("\n");
-}
-
 export function initials(text) {
 	const words = text.trim().split(/\s+/).filter(Boolean);
 	const letters = words.length >= 2 ? words[0][0] + words[1][0] : (words[0] || "").slice(0, 2);
@@ -38,7 +37,26 @@ export function el(tag, className, text) {
 	return e;
 }
 
-export function parseInput(text, URL_RE) {
+export function button(label, className, onClick, title) {
+	const b = el("button", className, label);
+	b.type = "button";
+	if (title) b.title = title;
+	b.addEventListener("click", () => onClick());
+	return b;
+}
+
+// Every card on the rank screen: ranked and unranked
+export const rankCards = () => [...document.querySelectorAll("#tiers .card, #pool .card")];
+
+// "1 card", "3 cards"
+export const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+export const withHttps = (link) => (/^https?:\/\//i.test(link) ? link : "https://" + link);
+
+// "Seed 3 · S tier"
+export const seedTitle = ({ seed, tier }) => `Seed ${seed} · ${tier === "U" ? "unranked" : `${tier} tier`}`;
+
+export function parseInput(text) {
 	function parseRow(line) {
 		const cols = line.split("\t").map((s) => s.trim());
 
@@ -91,9 +109,18 @@ export function parseInput(text, URL_RE) {
 	}));
 }
 
+// Share links shorten YouTube links to "~ID" (older ones "yt:ID")
+const shortYouTubeId = (link) => /^(?:~|yt:)([\w-]{11})$/.exec(link || "")?.[1];
+
+// The full link again; any other link stays as it is
+export function expandLink(link) {
+	const id = shortYouTubeId(link);
+	return id ? "https://www.youtube.com/watch?v=" + id : link;
+}
+
 export function getYouTubeId(url) {
-	const short = /^(?:~|yt:)([\w-]{11})$/.exec(url || "");
-	if (short) return short[1];
+	const short = shortYouTubeId(url);
+	if (short) return short;
 	try {
 		const u = new URL(/^[a-z][\w+.-]*:/i.test(url) ? url : "https://" + url); // "youtube.com/…" with no https://
 		const host = u.hostname.replace(/^(www|m|music)\./, "");
@@ -108,7 +135,7 @@ export function getYouTubeId(url) {
 
 export function linkKey(link) {
 	if (!link) return "";
-	const url = /^https?:\/\//i.test(link) ? link : "https://" + link;
+	const url = withHttps(link);
 	const ytId = getYouTubeId(url);
 	if (ytId) return "youtube:" + ytId;
 
@@ -159,13 +186,13 @@ export function shuffle(arr) {
 	return arr;
 }
 
-export function uniqueTitle(base, store) {
-	base = base.toUpperCase();
-	const titles = new Set(Object.values(store.lists).map((l) => l.title));
-	if (!titles.has(base)) return base;
+// The title in capitals, with a number added if it's one of the taken ones
+export function uniqueTitle(title, taken) {
+	title = title.toUpperCase();
+	if (!taken.has(title)) return title;
 	let n = 2;
-	while (titles.has(`${base} ${n}`)) n++;
-	return `${base} ${n}`;
+	while (taken.has(`${title} ${n}`)) n++;
+	return `${title} ${n}`;
 }
 
 export function computeRounds(k) {
@@ -197,4 +224,75 @@ export function roundName(teams) {
 	if (teams === 4) return "Semi-finals";
 	if (teams === 8) return "Quarter-finals";
 	return `Round of ${teams}`;
+}
+
+export function thirdPlaceMatch(k, rounds) {
+	if (rounds.length < 2) return null;
+	const semis = rounds[rounds.length - 2];
+	const loser = (x) => (x.bye || x.winner == null ? null : x.winner === x.a ? x.b : x.a);
+	const a = loser(semis[0]);
+	const b = loser(semis[1]);
+	let winner = k.third ?? null;
+	if (a == null || b == null || (winner !== a && winner !== b)) winner = null;
+	k.third = winner;
+	return { a, b, winner, bye: false };
+}
+
+export function finalLocked(k, rounds) {
+	if (rounds.length < 2) return false;
+	if (rounds[rounds.length - 2].some((s) => s.bye)) return false;
+	const third = thirdPlaceMatch(k, rounds);
+	return !!third && third.winner == null;
+}
+
+export function champion(t) {
+	if (!t?.knockout) return null;
+	const rounds = computeRounds(t.knockout);
+	return rounds[rounds.length - 1][0].winner;
+}
+
+// The matches that can be played now: a round has to finish before the next one opens
+export function openMatchesNow(k) {
+	const rounds = computeRounds(k);
+	const last = rounds.length - 1;
+	const open = (x) => x && !x.bye && x.a != null && x.b != null && x.winner == null;
+	for (let r = 0; r < last; r++) {
+		if (rounds[r].every((x) => x.winner != null)) continue; // round finished
+		return rounds[r].map((x, m) => (open(x) ? { r, m } : null)).filter(Boolean);
+	}
+	if (open(thirdPlaceMatch(k, rounds))) return [{ r: "3rd", m: 0 }];
+	if (open(rounds[last][0]) && !finalLocked(k, rounds)) return [{ r: last, m: 0 }];
+	return [];
+}
+
+// Videos only play inside the page when it's served over http/https, not opened from a file
+export const canEmbedVideo = () => location.protocol === "http:" || location.protocol === "https:";
+
+export function youTubePlayer(ytId, title, autoplay = true) {
+	const player = el("iframe");
+	player.src = `https://www.youtube.com/embed/${ytId}?rel=0${autoplay ? "&autoplay=1" : ""}`;
+	player.title = title || "Video";
+	player.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+	player.allowFullscreen = true;
+	player.referrerPolicy = "strict-origin-when-cross-origin";
+	return player;
+}
+
+const TOAST_MS = 1000;
+let toastTimer;
+
+// A short message at the top right. type "error" shows it in red
+export function showToast(message, type = "") {
+	const toast = document.getElementById("toast");
+	toast.textContent = message;
+	toast.classList.toggle("error", type === "error");
+	clearTimeout(toastTimer);
+	if (!toast.showPopover) {
+		toast.hidden = false;
+		toastTimer = setTimeout(() => (toast.hidden = true), TOAST_MS);
+		return;
+	}
+	if (toast.matches(":popover-open")) toast.hidePopover();
+	toast.showPopover();
+	toastTimer = setTimeout(() => { if (toast.matches(":popover-open")) toast.hidePopover(); }, TOAST_MS);
 }

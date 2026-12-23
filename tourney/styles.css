@@ -4,60 +4,22 @@
 
 body {
 	margin: 0;
-	font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-	background: #1a1a1d;
-	color: #eee;
-}
-
-main {
-	max-width: 1100px;
-	margin: 0 auto;
-	padding: 24px 16px 48px;
+	--t-fg: #c4b5fd;
+	--t-dim: #8b7fc0;
+	--t-line: rgba(196, 181, 253, 0.45);
+	--t-bg: #07060b;
+	--t-panel: #0e0b17;
+	--t-font: "Cascadia Mono", Consolas, "DejaVu Sans Mono", Menlo, monospace;
+	background: var(--t-bg);
+	color: var(--t-fg);
+	font-family: var(--t-font);
 }
 
 h1 {
-	margin: 0 auto 16px;
 	text-align: center;
 }
 
-/* ---------- List tabs ---------- */
-#list-tabs {
-	display: flex;
-	gap: 6px;
-	margin-bottom: 16px;
-	padding-bottom: 4px;
-	overflow-x: auto; /* many lists: scroll the tab row, not the page */
-}
-
-.tab {
-	flex: 0 0 auto;
-	display: flex;
-	align-items: center;
-	max-width: 220px;
-	background: #2a2a2e;
-	border: 1px solid #444;
-	border-radius: 999px;
-}
-
-.tab.active {
-	background: #4a6fa5;
-	border-color: #6b8fc4;
-}
-
-.tab button {
-	background: none;
-	border-radius: 999px;
-	color: inherit;
-}
-
-.tab-open {
-	display: flex;
-	align-items: center;
-	gap: 6px;
-	min-width: 0;
-	padding: 5px 4px 5px 6px;
-}
-
+/* A list's initials, in the title dropdown */
 .tab-initials {
 	flex: 0 0 auto;
 	width: 22px;
@@ -67,43 +29,8 @@ h1 {
 	justify-content: center;
 	font-size: 0.55rem;
 	font-weight: 700;
-	border-radius: 50%;
 	background: rgba(0, 0, 0, 0.35);
 	border: 1px solid rgba(255, 255, 255, 0.3);
-}
-
-.tab-name {
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-	font-size: 0.9rem;
-}
-
-.tab-delete {
-	padding: 4px 10px 4px 6px;
-	font-size: 1rem;
-	line-height: 1;
-	opacity: 0.5;
-}
-
-.tab-delete:hover {
-	opacity: 1;
-	color: #ff8a8a;
-	filter: none;
-}
-
-.tab-new {
-	flex: 0 0 auto;
-	padding: 6px 14px;
-	border: 1px dashed #666;
-	border-radius: 999px;
-	background: none;
-	color: #bbb;
-}
-
-.tab-new:hover {
-	color: #fff;
-	border-color: #aaa;
 }
 
 /* Editable title: subtle outline on hover, clearer while editing */
@@ -111,45 +38,32 @@ h1 {
 	width: fit-content;
 	max-width: 100%;
 	padding: 2px 10px;
-	border-radius: 6px;
 	outline: 1px dashed transparent;
 	cursor: text;
 	overflow-wrap: anywhere;
-}
-
-#title:hover {
-	outline-color: #555;
-}
-
-#title:focus {
-	outline: 1px solid #4a6fa5;
-	background: #2a2a2e;
-}
-
-h2 {
-	font-size: 1.1rem;
-	margin: 0 0 8px;
+	text-transform: uppercase;
+	letter-spacing: 0.08em;
 }
 
 .hint {
 	font-weight: normal;
-	font-size: 0.85rem;
-	color: #999;
 }
 
 /* ---------- Tiers ---------- */
 #tiers {
-	border: 2px solid #000;
-	background: #000;
+	flex: none;
 	display: flex;
 	flex-direction: column;
 	gap: 2px;
+	background: var(--t-line);
+	border: 1px solid var(--t-line);
 }
 
 .tier {
+	flex: none;
 	display: flex;
-	min-height: 122px; /* one 110px card + 6px padding top and bottom */
-	background: #2a2a2e;
+	min-height: var(--row-h, 64px);
+	background: var(--t-panel);
 }
 
 .label {
@@ -159,15 +73,7 @@ h2 {
 	justify-content: center;
 	font-size: 2rem;
 	font-weight: bold;
-	color: #111;
 }
-
-.tier[data-tier="S"] .label { background: #ff7f7f; }
-.tier[data-tier="A"] .label { background: #ffbf7f; }
-.tier[data-tier="B"] .label { background: #ffdf7f; }
-.tier[data-tier="C"] .label { background: #ffff7f; }
-.tier[data-tier="D"] .label { background: #bfff7f; }
-.tier[data-tier="F"] .label { background: #7fbfff; }
 
 .dropzone {
 	flex: 1;
@@ -179,13 +85,8 @@ h2 {
 	transition: background 0.15s;
 }
 
-.dropzone.over {
-	background: #3a3a40;
-}
-
 /* ---------- Cards ---------- */
 .card {
-	background: #4a6fa5;
 	color: #fff;
 	position: relative;
 	flex: 0 0 auto;
@@ -198,29 +99,27 @@ h2 {
 	justify-content: center;
 	gap: 2px;
 	text-align: center;
-	border-radius: 6px;
 	cursor: grab;
 	user-select: none;
 	line-height: 1.15;
 	overflow-wrap: break-word;
 	hyphens: auto; /* "Wolverhamp-ton" rather than "Wolverhampto / n" */
 	overflow: hidden;
-	box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
 	-webkit-user-select: none;
 	-webkit-touch-callout: none; /* phones: holding a card picks it up, no copy/save menu */
+	background-color: #15102a;
+	border: 1px solid var(--t-line);
+	box-shadow: none;
 }
 
 /* Touch: the card being carried — lifted and outlined so it's easy to follow under the finger */
 .card.touch-dragging {
 	transform: scale(1.08);
-	outline: 2px solid #a78bfa;
-	box-shadow: 0 6px 16px rgba(0, 0, 0, 0.6);
 	z-index: 5;
 }
 
 /* YouTube cards: thumbnail background, darkened toward the bottom so the text stays readable */
 .card.has-thumb {
-	background-color: #222;
 	background-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.05) 20%, rgba(0, 0, 0, 0.8) 75%), var(--thumb);
 	background-size: cover;
 	background-position: center;
@@ -267,18 +166,15 @@ h2 {
 	line-height: 1;
 	color: #fff;
 	background: rgba(0, 0, 0, 0.3);
-	border-radius: 50%;
 	text-decoration: none;
 	cursor: pointer;
 	opacity: 0.75;
 }
 
 .card .card-btn:hover,
-
 .card .card-btn:focus-visible {
 	opacity: 1;
 	background: rgba(0, 0, 0, 0.55);
-	filter: none;
 }
 
 /* Top-right: initials of the tier list the card belongs to */
@@ -298,7 +194,6 @@ h2 {
 	color: #fff;
 	background: rgba(0, 0, 0, 0.45);
 	border: 1px solid rgba(255, 255, 255, 0.35);
-	border-radius: 50%;
 	text-shadow: none;
 	cursor: default;
 }
@@ -307,7 +202,6 @@ h2 {
 .card .play-btn {
 	right: 4px;
 	width: 40px; /* double width: easier to hit */
-	border-radius: 10px;
 	padding-left: 2px; /* optically centre the triangle */
 }
 
@@ -326,23 +220,15 @@ h2 {
 	overflow: visible;
 	max-width: min(420px, calc(100vw - 48px));
 	padding: 10px 16px;
-	background: #3a3a40;
-	color: #eee;
-	border: 1px solid #555;
-	border-radius: 8px;
 	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
 	z-index: 10;
+	background: var(--t-bg);
+	color: var(--t-fg);
+	border: 1px solid var(--t-fg);
 }
 
 #toast[hidden] {
 	display: none;
-}
-
-/* Error toast: red */
-#toast.error {
-	color: #ffd6d6;
-	background: #5a2a2a;
-	border-color: #c25555;
 }
 
 #confirm-dialog {
@@ -352,11 +238,10 @@ h2 {
 	margin: 0;
 	width: min(360px, calc(100vw - 48px));
 	padding: 12px 16px;
-	background: #3a3a40;
-	color: #eee;
-	border: 1px solid #555;
-	border-radius: 8px;
 	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+	background: var(--t-bg);
+	color: var(--t-fg);
+	border: 1px solid var(--t-fg);
 }
 
 #confirm-dialog::backdrop {
@@ -380,10 +265,9 @@ h2 {
 dialog {
 	width: min(420px, calc(100vw - 32px));
 	padding: 20px;
-	border: 1px solid #444;
-	border-radius: 8px;
-	background: #2a2a2e;
-	color: #eee;
+	background: var(--t-bg);
+	color: var(--t-fg);
+	border: 3px double var(--t-fg);
 }
 
 dialog::backdrop {
@@ -408,24 +292,20 @@ dialog label {
 }
 
 dialog .optional {
-	color: #999;
 	font-size: 0.8rem;
 }
 
 dialog input {
 	font: inherit;
 	padding: 8px;
-	color: inherit;
-	background: #1a1a1d;
-	border: 1px solid #444;
-	border-radius: 6px;
 }
 
 dialog .buttons {
 	margin-top: 4px;
 }
 
-dialog .danger {
+/* Delete on the left, away from Cancel and Save */
+#edit-dialog .danger {
 	margin-right: auto;
 }
 
@@ -439,18 +319,10 @@ dialog .danger {
 	outline-offset: 2px;
 }
 
-/* ---------- Toolbar & add pop-up ---------- */
-#toolbar {
-	margin: 20px 0 16px;
-}
-
+/* ---------- Add and Share pop-ups ---------- */
 #add-dialog,
 #export-dialog {
 	width: min(640px, calc(100vw - 32px));
-}
-
-#export-dialog p {
-	margin: 0;
 }
 
 /* Share: Link | Raw toggle (bold = showing) */
@@ -476,18 +348,12 @@ dialog .danger {
 .import-lists {
 	margin: 0;
 	padding: 8px 12px 10px;
-	border: 1px solid #3a3a40;
-	border-radius: 6px;
-}
-
-.import-lists[hidden] {
-	display: none;
+	border: 1px dashed var(--t-line);
 }
 
 .import-lists legend {
 	padding: 0 4px;
 	font-size: 0.85rem;
-	color: #bbb;
 }
 
 #import-options {
@@ -524,7 +390,6 @@ dialog label.import-option {
 
 .import-count {
 	font-size: 0.8rem;
-	color: #999;
 }
 
 /* A list with no cards: nothing to import */
@@ -533,27 +398,24 @@ dialog label.import-option.empty {
 	cursor: default;
 }
 
-#add-dialog p {
+#add-dialog p,
+#export-dialog p {
 	margin: 0;
 }
 
 #add-dialog textarea,
 #export-dialog textarea {
 	min-height: 220px;
-	background: #1a1a1d;
 	white-space: pre;
 	tab-size: 16;
 }
 
+#export-dialog textarea { background: #1a1a1d; }
+
 textarea {
 	width: 100%;
-	min-height: 90px;
 	padding: 10px;
 	font: inherit;
-	color: inherit;
-	background: #2a2a2e;
-	border: 1px solid #444;
-	border-radius: 6px;
 	resize: vertical;
 }
 
@@ -566,32 +428,25 @@ textarea {
 button {
 	font: inherit;
 	padding: 8px 16px;
-	border: none;
-	border-radius: 6px;
-	background: #4a6fa5;
-	color: #fff;
 	cursor: pointer;
+	background: transparent;
+	color: var(--t-fg);
+	border: 1px solid var(--t-line);
+	border-radius: 0;
+	text-transform: uppercase;
+	letter-spacing: 0.05em;
 }
-
-button:hover { filter: brightness(1.15); }
-button.secondary { background: #555; }
-button.danger { background: #a54a4a; }
-button.success { background: #2e8b57; }
-button.purple { background: #6b4fa5; }
 
 button:disabled {
-	opacity: 0.45;
 	cursor: not-allowed;
-	filter: none;
 }
 
-/* Toolbar and tournament buttons all the same size */
 /* Every button in the tier list toolbar, tournament header and Locked bar: the same width, as small
-	as it can be — just wide enough for the longest label (measured by sizeButtons()) */
+	as it can be — just wide enough for the longest label (measured by size() in navigation.js) */
 #toolbar button,
 .t-head .buttons button,
-#locked-bar button {
-	box-sizing: border-box;
+#locked-bar button,
+#rank-random {
 	width: var(--btn-w, auto);
 	min-width: 0;
 	padding: 6px 10px;
@@ -602,120 +457,8 @@ dialog .buttons button {
 	min-width: 100px;
 }
 
-/* ---------- Top bar: list tabs + settings ---------- */
-#topbar {
-	display: flex;
-	align-items: flex-start;
-	gap: 8px;
-	margin-bottom: 16px;
-}
-
-#topbar #list-tabs {
-	flex: 1;
-	min-width: 0;
-	margin-bottom: 0;
-}
-
-/* ---------- Lists pop-up: tier lists as vertical tabs ---------- */
-#lists-dialog {
-	width: min(380px, calc(100vw - 32px));
-}
-
-/* The page behind the Lists pop-up is blurred */
-#lists-dialog::backdrop {
-	background: rgba(0, 0, 0, 0.3);
-	backdrop-filter: blur(4px);
-	-webkit-backdrop-filter: blur(4px);
-}
-
-#lists-dialog #list-tabs {
-	max-height: 60vh;
-	flex-direction: column;
-	gap: 6px;
-	margin: 0;
-	padding: 0 2px 0 0;
-	overflow-x: hidden;
-	overflow-y: auto; /* many lists: scroll the menu */
-}
-
-#lists-dialog .tab {
-	max-width: none;
-	width: 100%;
-	border-radius: 6px;
-}
-
-#lists-dialog .tab-open {
-	flex: 1;
-	justify-content: flex-start;
-	padding: 7px 4px 7px 8px;
-	text-align: left;
-}
-
-#lists-dialog .tab-new {
-	width: 100%;
-	border-radius: 6px;
-	text-align: center;
-	font-size: 1.2rem;
-	line-height: 1;
-}
-
-#topbar {
-	align-items: center;
-}
-
-
-.tab.finished .tab-name::after {
-	content: " ✓";
-	color: #8fd19e;
-}
-
-/* Toolbar: Judges · Add · Start on the left, Reset · Clear · Auto seed pushed to the far right */
-#toolbar .push-right {
-	margin-left: auto;
-}
-
-#toolbar .push-left {
-	margin-right: auto;
-}
-
 .push-right {
 	margin-left: auto;
-}
-
-.push-left {
-	margin-right: auto;
-}
-
-/* Auto seed: a checkbox styled like the toolbar buttons (same size); purple when on */
-.toggle-btn {
-	box-sizing: border-box;
-	min-width: 140px;
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	gap: 8px;
-	padding: 8px 12px;
-	color: #fff;
-	background: #555;
-	border-radius: 6px;
-	cursor: pointer;
-	user-select: none;
-}
-
-.toggle-btn:hover {
-	filter: brightness(1.15);
-}
-
-.toggle-btn:has(input:checked) {
-	background: #6b4fa5;
-}
-
-.toggle-btn input {
-	width: 16px;
-	height: 16px;
-	margin: 0;
-	accent-color: #8b5cf6;
-	cursor: pointer;
 }
 
 /* ---------- Stage tracker: Ranking → Tourney → Winner ---------- */
@@ -725,11 +468,11 @@ dialog .buttons button {
 	align-items: center;
 	flex-wrap: wrap;
 	gap: 6px 0;
-	margin: -4px 0 18px;
+	margin: -4px 0 12px;
 	padding: 0;
 	list-style: none;
 	font-size: 0.9rem;
-	color: #888;
+	color: var(--t-dim);
 }
 
 #stages li {
@@ -741,9 +484,9 @@ dialog .buttons button {
 #stages li + li::before {
 	content: "";
 	width: 40px;
-	height: 2px;
 	margin: 0 10px;
-	background: #444;
+	border-top: 1px dashed var(--t-line);
+	height: 0;
 }
 
 #stages .dot {
@@ -755,20 +498,17 @@ dialog .buttons button {
 	font-size: 0.75rem;
 	font-weight: 700;
 	border: 2px solid #555;
-	border-radius: 50%;
+	border-color: var(--t-line);
 }
 
-#stages li.done { color: #8fd19e; }
-#stages li.done .dot { border-color: #2e8b57; background: #2e8b57; color: #fff; }
-#stages li.done + li::before { background: #2e8b57; }
-#stages li.current { color: #fff; font-weight: 600; }
-#stages li.current .dot { border-color: #4a6fa5; background: #4a6fa5; color: #fff; }
+#stages li.current { font-weight: 600; }
+#stages li.current .dot {
+	color: #fff;
+	background: rgba(139, 92, 246, 0.35);
+	border-color: var(--t-fg);
+}
 
 /* ---------- Finished (locked) tier list ---------- */
-body.finished #toolbar,
-body.finished #pool-wrap {
-	display: none;
-}
 
 body.finished #tiers .edit-btn,
 body.finished #pool .edit-btn {
@@ -780,46 +520,17 @@ body.finished #pool .card {
 	cursor: default;
 }
 
-/* After Start: show either the tournament or the (read-only) tier list — picked in the stage tracker */
-body.finished:not(.show-tiers) #tiers,
-body.finished.show-tiers #tournament {
-	display: none;
-}
-
-/* Locked bar above the read-only tier list (where the toolbar was): Judge · Share · Unlock */
+/* Locked bar above the read-only tier list, where the toolbar was: Share · Unlock on the right */
 #locked-bar {
-	display: none;
+	display: flex;
 	align-items: center;
-	justify-content: space-between;
 	flex-wrap: wrap;
-	gap: 8px 12px;
-	margin-bottom: 12px;
-	padding: 8px 12px;
-	color: #ccc;
-	background: #2a2a2e;
-	border: 1px solid #444;
-	border-radius: 8px;
-}
-
-body.finished.show-tiers #locked-bar {
-	display: flex;
-}
-
-/* Locked tier list looks like it did while ranking: Unranked shows too (read-only), so the rows keep
-	the same sizes; the Locked bar is the toolbar's height */
-body.finished.show-tiers #pool-wrap {
-	display: flex;
-}
-
-/* Buttons sit exactly like the toolbar's and the Tourney header's: flush with the edges, 8px apart,
-	12px above the tier list */
-#locked-bar {
 	gap: 8px;
-	padding: 0;
 	margin-bottom: 12px;
-	border: 0;
-	border-radius: 0;
-	background: none;
+}
+
+#locked-bar #share-btn {
+	margin-left: auto;
 }
 
 /* Title line: a small ☰ right next to the title, centred together */
@@ -855,10 +566,9 @@ body.finished.show-tiers #pool-wrap {
 	flex-direction: column;
 	gap: 2px;
 	padding: 4px;
-	background: #1c1c20;
-	border: 1px solid #3a3a40;
-	border-radius: 6px;
 	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+	background: var(--t-bg);
+	border: 1px solid var(--t-line);
 }
 
 .list-drop[hidden] {
@@ -872,15 +582,11 @@ body.finished.show-tiers #pool-wrap {
 	width: 100%;
 	padding: 6px 8px;
 	text-align: left;
-	color: inherit;
+	color: var(--t-fg);
 	background: none;
 	border: 0;
-	border-radius: 4px;
-}
-
-.list-drop-item:hover,
-.list-drop-item:focus-visible {
-	background: rgba(139, 92, 246, 0.25);
+	border-radius: 0;
+	text-transform: none;
 }
 
 .list-drop-item.current {
@@ -910,16 +616,12 @@ body.finished.show-tiers #pool-wrap {
 	padding: 4px 10px;
 	font-size: 1rem;
 	line-height: 1;
-	color: inherit;
-	background: none;
-	border: 0;
 	opacity: 0.5;
 }
 
 .list-drop-del:hover,
 .list-drop-del:focus-visible {
 	opacity: 1;
-	color: #ff8a8a;
 }
 
 .list-drop-new {
@@ -927,16 +629,7 @@ body.finished.show-tiers #pool-wrap {
 	margin-top: 2px;
 	font-size: 1.2rem;
 	line-height: 1;
-	border-top: 1px solid #3a3a40;
-	border-radius: 0 0 4px 4px;
 }
-
-.list-drop-icon {
-	width: 22px;
-	text-align: center;
-}
-
-#title { cursor: text; text-transform: uppercase; }
 
 .list-drop-check {
 	color: #b79cff;
@@ -945,21 +638,6 @@ body.finished.show-tiers #pool-wrap {
 #title-row h1 {
 	margin: 0;
 	min-width: 0;
-}
-
-
-/* Locked bar: Judge on the left; Share · Unlock on the right */
-#locked-bar {
-	justify-content: flex-start;
-}
-
-#locked-bar #share-btn {
-	margin-left: auto; /* Share · Unlock on the right */
-}
-
-/* Pan toggle: plain, bold while on */
-button.pan-toggle.on {
-	font-weight: 700;
 }
 
 body.finished #stages li {
@@ -976,37 +654,21 @@ body.finished #stages li:hover {
 	text-underline-offset: 6px;
 }
 
-
 /* ---------- Tournament ---------- */
-#tournament {
-	margin-top: 24px;
-}
-
 .t-head {
 	display: flex;
 	flex-wrap: wrap;
 	justify-content: space-between;
 	align-items: center;
 	gap: 8px;
-}
-
-.t-head h2 {
-	margin: 0;
-	font-size: 1.4rem;
+	margin-bottom: 12px;
 }
 
 .t-meta {
-	margin: 4px 0 0;
 	font-size: 0.85rem;
-	color: #999;
 }
 
-.seeding-meta {
-	margin-top: 12px;
-}
-
-/* Tourney info line: "N teams · knockout · …" with a small Seed button */
-/* Row under the bracket: Seed + team count centred, zoom controls far right */
+/* Row under the tier list and the bracket: zoom controls far right */
 .t-info {
 	flex: none;
 	display: grid;
@@ -1016,18 +678,10 @@ body.finished #stages li:hover {
 	margin-top: 10px;
 }
 
-.t-info-mid {
+.t-info-group {
 	display: flex;
 	align-items: center;
 	gap: 10px;
-}
-
-.t-info .pz-controls {
-	justify-self: end;
-}
-
-.t-info .t-meta {
-	margin: 0;
 }
 
 .t-info button.small {
@@ -1037,71 +691,20 @@ body.finished #stages li:hover {
 	line-height: 1.3;
 }
 
-/* Zoom controls in the row under the bracket, beside Seed — same small size as Seed */
-.t-info .pz-controls {
-	position: static;
-}
-
-.t-info .pz-controls button {
-	padding: 2px 10px;
-	font-size: 0.75rem;
-	line-height: 1.3;
-}
-
-/* Seed: plain, bold only while the seeding panel is open */
-.t-info button.seed-toggle.open {
+/* Seed and Blur: plain, bold only while on */
+.t-info button.small.open {
 	font-weight: 700;
 }
 
-.t-section {
-	margin-top: 24px;
-}
-
-.t-section h3 {
-	margin: 0 0 4px;
-}
-
-.t-section .hint {
-	margin: 0 0 10px;
-	font-size: 0.85rem;
-	color: #999;
-}
-
-/* Tier colours for seed badges and chips */
-.tier-S { background: #ff7f7f; }
-.tier-A { background: #ffbf7f; }
-.tier-B { background: #ffdf7f; }
-.tier-C { background: #ffff7f; }
-.tier-D { background: #bfff7f; }
-.tier-F { background: #7fbfff; }
-.tier-U { background: #b0b0b0; } /* unranked, seeded by Auto seed */
-
 /* Compact, display-only copies of the cards */
 .card.mini {
-	width: 80px;
-	height: 80px;
-	padding: 20px 4px 6px;
 	cursor: default;
 }
 
-.card.mini .name { font-size: 0.68rem; -webkit-line-clamp: 3; line-clamp: 3; }
-.card.mini .name.long { font-size: 0.58rem; }
-.card.mini .name.longer { font-size: 0.5rem; }
+.card.mini .name { -webkit-line-clamp: 3; line-clamp: 3; }
 .card.mini .subtitle,
 .card.mini .list-tag {
 	display: none;
-}
-
-.card.mini .play-btn {
-	width: 28px;
-	height: 16px;
-	bottom: 3px;
-	right: 3px;
-	font-size: 0.5rem;
-}
-
-.card.mini.has-thumb {
-	padding-bottom: 20px;
 }
 
 .seed-badge {
@@ -1112,18 +715,14 @@ body.finished #stages li:hover {
 	font-size: 0.55rem;
 	font-weight: 700;
 	line-height: 1.3;
-	color: #111;
-	border-radius: 4px;
 	text-shadow: none;
 }
 
-.card.winner { box-shadow: 0 0 0 3px #9b7bd8; }
 .card.loser { opacity: 0.3; }
 
 /* The latest winner: its card in every round */
 .bracket .card.trace {
 	opacity: 1;
-	box-shadow: 0 0 0 3px #b79cff;
 }
 
 .match.playable { cursor: pointer; }
@@ -1145,7 +744,6 @@ body.finished #stages li:hover {
 	left: 50%;
 	transform: translate(-50%, -50%);
 	padding: 2px 6px;
-	font-family: "Cascadia Mono", Consolas, "DejaVu Sans Mono", Menlo, monospace;
 	font-size: 0.7rem;
 	font-weight: 700;
 	letter-spacing: 0.08em;
@@ -1161,7 +759,8 @@ body.finished #stages li:hover {
 	width: min(640px, calc(100vw - 32px));
 }
 
-.match-modal h3 {
+.match-modal h3,
+.video-modal h3 {
 	margin: 0;
 	text-align: center;
 }
@@ -1196,7 +795,6 @@ body.finished #stages li:hover {
 .vs-side .card .seed-badge { font-size: 0.7rem; top: 5px; left: 5px; }
 .vs-side .card .list-tag { top: 5px; right: 5px; }
 
-.vs-side .card.winner { box-shadow: 0 0 0 4px #9b7bd8; }
 .vs-side .card.loser { opacity: 0.4; }
 
 .vs-side button {
@@ -1204,25 +802,18 @@ body.finished #stages li:hover {
 	padding: 8px 12px;
 }
 
-/* ✓ Winner: purple */
-.vs-side button.won {
-	color: #fff;
-	background: #6b4fa5;
-	border-color: #8b5cf6;
-	font-weight: 700;
-}
-
 /* Terminal-style ASCII "VS" */
 .vs-art {
 	margin: 0;
-	font-family: "Cascadia Mono", Consolas, "DejaVu Sans Mono", Menlo, monospace;
+	font-family: var(--t-font);
 	font-size: 11px;
 	line-height: 1.05;
 	color: #c4b5fd;
 	user-select: none;
 }
 
-.match-close {
+.match-close,
+.tb-after {
 	justify-content: center;
 }
 
@@ -1242,14 +833,8 @@ body.finished #stages li:hover {
 	justify-content: space-between;
 	gap: 8px;
 	padding: 6px 10px;
-	background: #1a1a1d;
 	border: 1px solid #444;
-	border-radius: 6px;
-}
-
-#judges-list li.judges-empty {
-	color: #999;
-	font-size: 0.85rem;
+	border-style: dashed;
 }
 
 .judge-remove {
@@ -1271,15 +856,6 @@ body.finished #stages li:hover {
 #vs-judges:not(:empty) {
 	padding-top: 10px;
 	border-top: 1px solid #3a3a40;
-}
-
-.judges-head {
-	display: flex;
-	flex-wrap: wrap;
-	justify-content: space-between;
-	gap: 4px 12px;
-	margin-bottom: 8px;
-	font-weight: 600;
 }
 
 .judge-row {
@@ -1312,7 +888,7 @@ body.finished #stages li:hover {
 #vs-judges .hint {
 	margin: 4px 0 0;
 	font-size: 0.85rem;
-	color: #999;
+	color: var(--t-dim);
 }
 
 /* ---------- Spin-the-wheel tie-breaker ---------- */
@@ -1337,7 +913,6 @@ body.finished #stages li:hover {
 
 .spin-row .hint {
 	flex-basis: 100%;
-	margin: 0;
 	text-align: center;
 }
 
@@ -1345,15 +920,6 @@ body.finished #stages li:hover {
 	min-width: 160px;
 	font-weight: 700;
 	letter-spacing: 0.05em;
-}
-
-button.spin {
-	margin-top: 8px;
-	background: #6b4fa5;
-}
-
-.spin-row button.spin {
-	margin-top: 0;
 }
 
 .wheel-area {
@@ -1380,50 +946,13 @@ button.spin {
 	justify-content: center;
 	padding: 8px;
 	overflow: auto;
-	background: #2a2a2e; /* the pop-up's own background */
+	background: var(--t-bg);
 }
 
 .tb-overlay .wheel-area {
 	width: 100%;
 	max-height: 100%;
 }
-
-.tb-after {
-	justify-content: center;
-}
-
-.tb-after button.spin {
-	margin-top: 0;
-}
-
-
-.wheel-wrap {
-	position: relative;
-	width: min(240px, 70vw);
-}
-
-.wheel {
-	display: block;
-	width: 100%;
-	height: auto;
-	transform-origin: 50% 50%;
-}
-
-.wheel-pointer {
-	position: absolute;
-	top: -10px;
-	left: 50%;
-	z-index: 1;
-	transform: translateX(-50%);
-	font-size: 1.5rem;
-	line-height: 1;
-	color: #fff;
-}
-
-.wheel .seg-a { fill: #6b4fa5; stroke: #0b0b10; stroke-width: 1.5; }
-.wheel .seg-b { fill: #1f6f4a; stroke: #0b0b10; stroke-width: 1.5; }
-.wheel text { fill: #fff; font-size: 11px; font-weight: 700; }
-.wheel .hub { fill: #111; stroke: #c4b5fd; stroke-width: 2; }
 
 .wheel-result {
 	margin: 0;
@@ -1436,18 +965,10 @@ button.spin {
 select {
 	font: inherit;
 	padding: 6px 8px;
-	color: #eee;
-	background: #1a1a1d;
-	border: 1px solid #444;
-	border-radius: 6px;
-}
-
-.tb-default {
-	display: inline-flex;
-	align-items: center;
-	gap: 8px;
-	font-size: 0.85rem;
-	color: #bbb;
+	color: var(--t-fg);
+	background: var(--t-bg);
+	border: 1px solid var(--t-line);
+	border-radius: 0;
 }
 
 /* Default tie-breaker pop-up: one large option per method */
@@ -1465,13 +986,8 @@ select {
 	width: 100%;
 	padding: 10px 12px;
 	text-align: left;
-	background: #2a2a2e;
-	border: 1px solid #444;
-}
-
-.tb-option.active {
-	border-color: #3fb950;
-	box-shadow: inset 3px 0 0 #3fb950;
+	text-transform: none;
+	border-style: dashed;
 }
 
 .tb-option-label {
@@ -1480,79 +996,33 @@ select {
 
 .tb-option-desc {
 	font-size: 0.8rem;
-	color: #aaa;
+	color: var(--t-dim);
 }
-
 
 .pen-status {
 	margin: 0;
 	min-height: 1.3em;
 	text-align: center;
-	color: #bbb;
-}
-
-/* Penalty shootout */
-.pen-board {
-	display: flex;
-	flex-direction: column;
-	gap: 8px;
-	width: 100%;
-	max-width: 460px;
-}
-
-.pen-row {
-	display: grid;
-	grid-template-columns: minmax(80px, 1fr) auto 2.5ch;
-	align-items: center;
-	gap: 10px;
-}
-
-.pen-name {
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-	font-weight: 600;
-}
-
-.pen-marks {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 6px;
-	font-size: 1.25rem;
-	line-height: 1;
-}
-
-.pen-mark { width: 1.2em; text-align: center; color: #777; }
-.pen-mark.kicking { color: #fff; }
-.pen-mark.goal { color: #3fb950; }
-.pen-mark.miss { color: #ff6b6b; }
-
-.pen-score {
-	font-size: 1.25rem;
-	font-weight: 700;
-	text-align: right;
 }
 
 /* ---------- ASCII-art tie-breakers (wheel, penalties, dice) ---------- */
 .tb-ascii {
 	margin: 0;
-	font-family: "Cascadia Mono", Consolas, "DejaVu Sans Mono", Menlo, monospace;
-	font-size: 0.95rem;
 	line-height: 1.2;
 	white-space: pre;
 	text-align: left;
+	font-family: var(--t-font);
 }
 
 /* Wheel */
-.wheel-ascii { font-size: clamp(0.7rem, 2.2vw, 0.95rem); }
+.wheel-ascii,
+.pen-ascii { font-size: clamp(0.7rem, 2.2vw, 0.95rem); }
 .wslot.team-a { color: #b79cff; }
 .wslot.team-b { color: #7ee0a8; }
 .wslot.on { color: #111; background: #f0d77a; }
 .wslot.won { color: #111; background: #b79cff; font-weight: 700; }
-.wneedle { color: #f0d77a; font-weight: 700; }
 
 /* Penalties scoreboard */
-.pen-ascii { font-size: clamp(0.7rem, 2.2vw, 0.95rem); }
 .pen-goal { color: #7ee0a8; font-weight: 700; }
 .pen-miss { color: #ff6b6b; font-weight: 700; }
 .pen-kick { color: #f0d77a; font-weight: 700; }
@@ -1590,32 +1060,19 @@ select {
 	text-overflow: ellipsis;
 	white-space: nowrap;
 	font-size: 0.85rem;
-	color: #bbb;
 }
 
 .die-block.win .die,
 .die-block.win .die-value { color: #3fb950; }
 .die-block.lose { opacity: 0.4; }
 
-/* Bracket */
+/* ---------- Page layout ---------- */
 main {
-	max-width: none;
 	height: 100vh;
 	height: 100dvh;
 	display: flex;
 	flex-direction: column;
 	padding: clamp(12px, 2.5vmin, 32px) clamp(24px, 5vmin, 64px);
-}
-
-#topbar { margin-bottom: 8px; }
-h1 { margin-bottom: 8px; }
-#stages { margin-bottom: 12px; }
-
-#tiers { flex: none; }
-
-.tier {
-	flex: none;
-	min-height: var(--row-h, 64px);
 }
 
 /* Tier list: at least the window's height, taller when a row grows */
@@ -1626,61 +1083,51 @@ body.show-tiers main {
 	min-height: 100dvh;
 }
 
-/* The tier list's wrapper: passes the layout straight through (normal mode) */
-#board,
-#board-inner {
+/* ---------- Viewport: the view the rank and tournament screens are shown in ---------- */
+/* Not panning: passes the page's layout straight through */
+.viewport,
+.screen {
 	flex: 1 0 auto;
 	display: flex;
 	flex-direction: column;
 }
 
-body.finished:not(.show-tiers) #board {
-	display: none; /* tournament showing */
+.screen[hidden] { display: none; }
+
+/* Panning: a window onto the screen, which is moved and scaled inside it */
+.viewport.pan {
+	position: relative;
+	flex: 1 1 0;
+	min-height: 240px;
+	overflow: hidden;
+	touch-action: none; /* we handle dragging ourselves */
+	user-select: none;
+	background: var(--t-panel);
+	border: 1px solid var(--t-line);
 }
+
+.viewport.panning { cursor: grabbing; }
+
+.viewport.pan > .screen {
+	position: absolute;
+	top: 0;
+	left: 0;
+	transform-origin: 0 0;
+}
+
+.viewport.pan > #rank-screen { width: 100%; }
 
 #summary-row > .pz-controls {
 	display: none; /* only in Pan mode */
 }
-
-#summary-row #tier-summary {
-	margin-top: 0;
-}
-
-#summary-row #pan-btn {
-	justify-self: start; /* far left */
-}
-
 
 body.pan-board main {
 	height: 100vh;
 	height: 100dvh;
 }
 
-body.pan-board #board {
-	flex: 1 1 0;
-	min-height: 0;
-	position: relative;
-	overflow: hidden;
-	touch-action: none;
-	background: #151518;
-	border: 1px solid #3a3a40;
-	border-radius: 8px;
-}
-
-body.pan-board #board.panning {
-	cursor: grabbing;
-}
-
 body.pan-board #summary-row > .pz-controls {
 	display: flex;
-}
-
-body.pan-board #board-inner {
-	position: absolute;
-	top: 0;
-	left: 0;
-	width: 100%;
-	transform-origin: 0 0;
 }
 
 /* While sizeCards() measures: the fixed layout where the rows share the window exactly */
@@ -1689,9 +1136,8 @@ body.measure-rows #tiers { flex: 3 1 0; min-height: 0; }
 body.measure-rows .tier { flex: 1 1 0; min-height: 64px; overflow: hidden; }
 body.measure-rows #pool-wrap { flex: 1.2 1 0; }
 body.measure-rows #pool { flex: 1 1 0; min-height: 0; overflow: hidden; }
-body.measure-rows #board,
-body.measure-rows #board-inner { position: static; flex: 1 1 0; min-height: 0; border: 0; }
-
+body.measure-rows #viewport-root,
+body.measure-rows #rank-screen { position: static; flex: 1 1 0; min-height: 0; border: 0; }
 
 #toolbar {
 	margin: 0 0 12px;
@@ -1699,6 +1145,7 @@ body.measure-rows #board-inner { position: static; flex: 1 1 0; min-height: 0; b
 
 /* Unranked: fills the rest of the window, and grows to show every card (no scrolling inside it) */
 #pool-wrap {
+	position: relative;
 	margin-top: 12px;
 	flex: 1 0 auto;
 	min-height: 150px;
@@ -1708,59 +1155,31 @@ body.measure-rows #board-inner { position: static; flex: 1 1 0; min-height: 0; b
 
 #pool {
 	flex: 1 0 auto;
+	min-height: 100px;
 }
 
+/* Blur: only the cards, not the box itself, with Rank in the middle while there are cards to rank */
+body.blur-pool:not(.finished) #pool { overflow: hidden; }
+body.blur-pool:not(.finished) #pool .card { filter: blur(8px); }
 
-body.finished:not(.show-tiers) #tournament {
-	flex: 1;
-	min-height: 0;
-	display: flex;
-	flex-direction: column;
-	margin-top: 0;
+#rank-random {
+	display: none;
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	z-index: 1;
+	transform: translate(-50%, -50%);
 }
 
-body.finished:not(.show-tiers) .knockout-sec {
-	flex: 1;
-	min-height: 0;
-	display: flex;
-	flex-direction: column;
-	margin-top: 12px;
-}
-
-body.finished:not(.show-tiers) .bracket-scroll {
-	flex: 1;
-	height: auto;
-	min-height: 240px;
-}
-
-body.finished:not(.show-tiers) #topbar { margin-bottom: 8px; }
-body.finished:not(.show-tiers) h1 { margin-bottom: 8px; }
-
-/* Bracket viewport: drag empty space to pan, scroll wheel to zoom */
-.bracket-scroll {
-	position: relative;
-	height: min(75vh, 900px);
-	overflow: hidden;
-	touch-action: none; /* we handle dragging ourselves */
-	user-select: none;
-	background: #151518;
-	border: 1px solid #3a3a40;
-	border-radius: 8px;
-}
-
-.bracket-scroll.panning {
-	cursor: grabbing;
-}
+#rank-random:not(:hover) { background: var(--t-bg); }
+body.blur-pool:not(.finished) #pool:not(:empty) + #rank-random { display: block; }
 
 .bracket {
-	position: absolute;
-	top: 0;
-	left: 0;
+	position: relative;
 	display: flex;
 	gap: 36px; /* room for the connector lines */
 	width: max-content;
 	padding: 12px;
-	transform-origin: 0 0;
 }
 
 /* Connector lines between rounds (drawn behind the matches) */
@@ -1776,16 +1195,16 @@ body.finished:not(.show-tiers) h1 { margin-bottom: 8px; }
 /* Dotted; the latest winner's path is solid purple */
 .bracket-lines path {
 	fill: none;
-	stroke: #5a5a64;
 	stroke-width: 2;
 	stroke-dasharray: 2 5;
 	stroke-linecap: round;
+	stroke: var(--t-line);
 }
 
 .bracket-lines path.done {
-	stroke: #9b7bd8;
 	stroke-dasharray: none;
 	stroke-width: 2.5;
+	stroke: #a78bfa;
 }
 
 .bracket > .round {
@@ -1794,30 +1213,24 @@ body.finished:not(.show-tiers) h1 { margin-bottom: 8px; }
 }
 
 .pz-controls {
-	position: absolute;
-	top: 8px;
-	right: 8px;
-	z-index: 2;
+	justify-self: end;
 	display: flex;
 	align-items: center;
 	gap: 6px;
 }
 
-.pz-controls.pz-left {
-	right: auto;
-	left: 8px;
-}
-
 .pz-controls button {
 	min-width: 0;
-	padding: 4px 12px;
+	padding: 2px 10px;
+	font-size: 0.75rem;
+	line-height: 1.3;
 }
 
 .pz-zoom {
 	min-width: 3.5em;
 	font-size: 0.8rem;
 	text-align: right;
-	color: #999;
+	color: var(--t-dim);
 }
 
 /* Centre column: Final + winner */
@@ -1852,7 +1265,7 @@ body.finished:not(.show-tiers) h1 { margin-bottom: 8px; }
 }
 
 .trophy-label {
-	font-size: 0.8rem;
+	font-size: 0.95rem;
 	font-weight: 600;
 	color: #f0d77a;
 }
@@ -1883,9 +1296,8 @@ body.finished:not(.show-tiers) h1 { margin-bottom: 8px; }
 	justify-content: center;
 	gap: 6px;
 	padding: 6px;
-	background: #232327;
-	border: 1px solid #3a3a40;
-	border-radius: 8px;
+	background: var(--t-panel);
+	border: 1px dashed var(--t-line);
 }
 
 .bracket .card.mini {
@@ -1908,7 +1320,6 @@ body.finished:not(.show-tiers) h1 { margin-bottom: 8px; }
 	font-size: 0.75rem;
 	color: #777;
 	border: 1px dashed #555;
-	border-radius: 6px;
 }
 
 /* Winner banner */
@@ -1918,35 +1329,18 @@ body.finished:not(.show-tiers) h1 { margin-bottom: 8px; }
 	align-items: center;
 	text-align: center;
 	gap: 10px;
-	margin-top: 16px;
 	padding: 14px 16px;
-	background: linear-gradient(90deg, rgba(212, 175, 55, 0.35), rgba(212, 175, 55, 0.05));
-	border: 1px solid rgba(212, 175, 55, 0.6);
-	border-radius: 10px;
-}
-
-.champion-label {
-	font-size: 0.85rem;
-	color: #f0d77a;
-	font-weight: 600;
-}
-
-.champion-name {
-	font-size: 2.2rem;
-	font-weight: 700;
-	line-height: 1.15;
 }
 
 .champion-label {
 	font-size: 1rem;
+	color: #f0d77a;
+	font-weight: 600;
 }
 
 /* Bigger champion card in the banner (shows its subtitle too) */
 .champion-banner .card.mini {
-	width: 150px;
-	height: 150px;
 	padding: 26px 8px 28px;
-	box-shadow: 0 0 0 4px #d4af37;
 }
 
 .champion-banner .card.mini .name { font-size: 1rem; }
@@ -1963,7 +1357,6 @@ body.finished:not(.show-tiers) h1 { margin-bottom: 8px; }
 	min-height: 0;
 	display: flex;
 	flex-direction: column;
-	margin-top: 12px;
 }
 
 /* Boxes styled like the tier list: same frame, thin divider lines between rows, plain panels */
@@ -1974,8 +1367,8 @@ body.finished:not(.show-tiers) h1 { margin-bottom: 8px; }
 	flex-direction: column;
 	gap: 2px;
 	width: 100%;
-	background: #000;
-	border: 2px solid #000;
+	background: var(--t-line);
+	border: 1px solid var(--t-line);
 }
 
 .podium .place-row { min-height: 0; overflow: hidden; }
@@ -1998,17 +1391,14 @@ body.finished:not(.show-tiers) h1 { margin-bottom: 8px; }
 }
 
 /* Video takes the rest of the Champion section's height, 16:9 */
-.podium .champion-video {
+.champion-video {
 	flex: none;
 	height: max(60px, calc(100cqh - clamp(70px, 30cqh, 170px) - 50px));
 	width: auto;
 	max-width: 100%;
 	aspect-ratio: 16 / 9;
-}
-
-.podium .podium-place {
-	gap: 4px;
-	padding: 8px 16px;
+	margin-top: 4px;
+	box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
 }
 
 .podium .podium-place .card.mini,
@@ -2017,13 +1407,6 @@ body.finished:not(.show-tiers) h1 { margin-bottom: 8px; }
 	width: clamp(36px, calc(100cqh - 60px), 90px);
 	height: clamp(36px, calc(100cqh - 60px), 90px);
 	padding: 12px 4px 14px;
-}
-
-.podium .place-row .champion-banner,
-.podium .place-row .podium-place {
-	background: #2a2a2e;
-	border: 0;
-	border-radius: 0;
 }
 
 .place-row {
@@ -2048,12 +1431,10 @@ body.finished:not(.show-tiers) h1 { margin-bottom: 8px; }
 	justify-content: center;
 	font-size: 2rem;
 	font-weight: bold;
-	color: #111;
-	background: var(--place);
-}
-
-.podium .champion-banner {
-margin-top: 0;
+	background: var(--t-bg);
+	border-right: 1px solid var(--t-line);
+	color: var(--place);
+	box-shadow: inset 4px 0 0 var(--place);
 }
 
 /* 2nd / 3rd: full width, stacked — label, card, then the name */
@@ -2061,22 +1442,9 @@ margin-top: 0;
 	display: flex;
 	flex-direction: column;
 	align-items: center;
-	justify-content: center;
-	gap: 8px;
-	padding: 12px 16px;
+	gap: 4px;
+	padding: 8px 16px;
 	text-align: center;
-	border: 1px solid;
-	border-radius: 10px;
-}
-
-.podium-place.silver {
-	border-color: rgba(192, 192, 192, 0.6);
-	background: linear-gradient(90deg, rgba(192, 192, 192, 0.25), rgba(192, 192, 192, 0.04));
-}
-
-.podium-place.bronze {
-	border-color: rgba(205, 127, 50, 0.6);
-	background: linear-gradient(90deg, rgba(205, 127, 50, 0.25), rgba(205, 127, 50, 0.04));
 }
 
 .podium-label { font-weight: 700; font-size: 1.1rem; }
@@ -2090,13 +1458,6 @@ margin-top: 0;
 	line-height: 1.15;
 }
 
-.podium-place .card.mini,
-.podium-place .slot-empty {
-	width: 90px;
-	height: 90px;
-}
-
-.podium-place .card.mini { padding: 20px 5px 22px; }
 .podium-place .card.mini .name { font-size: 0.85rem; }
 .podium-place .card.mini .play-btn { width: 36px; height: 18px; bottom: 5px; right: 5px; font-size: 0.6rem; }
 .podium-place.silver .card.mini { box-shadow: 0 0 0 3px #c0c0c0; }
@@ -2107,17 +1468,10 @@ margin-top: 0;
 	width: min(900px, calc(100vw - 32px));
 }
 
-.video-modal h3 {
-	margin: 0;
-	text-align: center;
-}
-
 #video-frame iframe {
 	display: block;
 	width: 100%;
 	aspect-ratio: 16 / 9;
-	border: 0;
-	border-radius: 8px;
 	background: #000;
 }
 
@@ -2128,9 +1482,8 @@ margin-top: 0;
 	justify-content: center;
 	width: 100%;
 	aspect-ratio: 16 / 9;
-	border: 2px dashed #555;
-	border-radius: 8px;
-	color: #999;
+	border: 1px dashed var(--t-line);
+	color: var(--t-dim);
 }
 
 /* ▶ in the outline: opens a link that can't play here, in a new tab */
@@ -2142,16 +1495,14 @@ margin-top: 0;
 	height: 64px;
 	padding-left: 4px; /* optically centre the triangle */
 	font-size: 2rem;
-	color: #fff;
 	text-decoration: none;
-	background: rgba(0, 0, 0, 0.55);
 	border: 1px solid rgba(255, 255, 255, 0.35);
-	border-radius: 16px;
+	color: var(--t-fg);
+	background: transparent;
+	border-color: var(--t-line);
 }
 
-.video-placeholder .placeholder-play:hover,
 .video-placeholder .placeholder-play:focus-visible {
-	background: #8b5cf6;
 	box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.45);
 }
 
@@ -2172,30 +1523,10 @@ margin-top: 0;
 	padding: 0;
 	font-size: 1.5rem;
 	font-weight: 700;
-	border-radius: 0; /* square, no rounding */
 }
-
-/* Plain until picked — only the chosen tier shows its colour */
-.rank-picker .rank-opt:not(.picked) {
-	color: #ddd;
-	background: #3a3a40;
-}
-
-.rank-picker .rank-opt:not(.picked):hover { background: #4a4a52; }
-.rank-picker .rank-opt.picked { color: #111; box-shadow: none; }
 
 /* Locked tier list: no ranking, so cards without a link have no ▶ */
 body.finished .card .play-btn.no-link { display: none; }
-
-/* Champion's video (when the page is served over http/https) */
-.champion-video {
-	width: min(560px, 100%);
-	aspect-ratio: 16 / 9;
-	margin-top: 4px;
-	border: 0;
-	border-radius: 8px;
-	box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
-}
 
 /* ▶ inside the champion's card, at the normal (full card) size */
 .champion-banner .card.mini .play-btn {
@@ -2222,25 +1553,11 @@ body.finished .card .play-btn.no-link { display: none; }
 .bracket .trophy .card.mini .name.long { font-size: 0.68rem; }
 .bracket .trophy .card.mini .name.longer { font-size: 0.6rem; }
 
-.trophy-label {
-	font-size: 0.95rem;
-}
-
-/* Seeding list */
-/* Seeding button is purple while the list is showing */
-button.active {
-	background: #6b4fa5;
-}
-
+/* ---------- Seeding list ---------- */
 .seeding-list {
-	margin: 12px 0 0;
-	padding: 10px 12px;
-	background: #232327;
-	border: 1px solid #3a3a40;
-	border-radius: 8px;
+	margin: 0;
+	padding: 0;
 	list-style: none;
-	columns: 220px 4; /* flows into up to 4 columns */
-	column-gap: 16px;
 }
 
 /* Seeding panel: vertical, down the left of the bracket viewport (opened by Seed in the info line);
@@ -2259,30 +1576,11 @@ button.active {
 	overflow: auto;
 	cursor: auto;
 	user-select: text;
-	background: #1c1c20;
-	border: 1px solid #3a3a40;
-	border-radius: 8px;
 	box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
 }
 
-.seed-panel .seeding-meta {
-	margin: 0;
-}
-
-.seed-panel .seeding-list {
-	margin: 0;
-	padding: 0;
-	background: none;
-	border: 0;
-	columns: auto; /* one column: one seed per line */
-}
-
-.seed-panel .seeding-list li {
-	white-space: nowrap;
-}
-
 .seeding-list li {
-	break-inside: avoid;
+	white-space: nowrap; /* one seed per line */
 	display: flex;
 	align-items: center;
 	gap: 6px;
@@ -2299,8 +1597,6 @@ button.active {
 	padding: 0 5px;
 	font-size: 0.7rem;
 	font-weight: 700;
-	color: #111;
-	border-radius: 3px;
 }
 
 /* ---------- Tier summary (under the Unranked box) ---------- */
@@ -2311,7 +1607,6 @@ button.active {
 	align-items: center;
 	justify-content: center;
 	gap: 4px 8px;
-	margin-top: 8px;
 	font-size: 0.85rem;
 }
 
@@ -2330,10 +1625,6 @@ button.active {
 	font-variant-numeric: tabular-nums;
 }
 
-.sum-label {
-	color: #aaa;
-}
-
 /* Tier letter in a small square — outline only, no tier colours */
 .sum-tier {
 	display: inline-flex;
@@ -2344,116 +1635,42 @@ button.active {
 	font-size: 0.8rem;
 	font-weight: 700;
 	line-height: 1;
-	color: #ccc;
 	border: 1px solid #666;
-}
-
-.sum-sep {
-	color: #666;
-}
-
-/* Tournament showing: no tiers, so no summary */
-body.finished:not(.show-tiers) #summary-row {
-	display: none;
-}
-
-/* ---------- Pool ---------- */
-#pool {
-	min-height: 100px;
-	background: #2a2a2e;
-	border: 2px dashed #555;
-	border-radius: 6px;
-}
-
-
-/* =====================================================================
-	Terminal theme (always on: <body class="terminal">) — the whole page in the style of the ASCII "VS":
-	monospace, near-black, lavender phosphor glow, square corners, [ BUTTONS ]
-	===================================================================== */
-body.terminal {
-	--t-fg: #c4b5fd;
-	--t-dim: #8b7fc0;
-	--t-line: rgba(196, 181, 253, 0.45);
-	--t-bg: #07060b;
-	--t-panel: #0e0b17;
-	--t-glow: none; /* no glow */
-	--t-font: "Cascadia Mono", Consolas, "DejaVu Sans Mono", Menlo, monospace;
-	background: var(--t-bg);
 	color: var(--t-fg);
-	font-family: var(--t-font);
+	border-color: var(--t-line);
 }
 
-body.terminal button,
-body.terminal input,
-body.terminal textarea,
-body.terminal .toggle-btn {
-	font-family: var(--t-font);
-}
+/* ---------- Colours and hover: buttons, tiers, cards, pop-ups ----------
+	"body.terminal" only stays where a rule needs it to win over a more specific one */
 
-body.terminal h1,
-body.terminal h2,
-body.terminal h3,
-body.terminal h4,
-body.terminal .champion-name,
-body.terminal .label {
-	text-shadow: var(--t-glow);
-}
+#title:hover { outline-color: var(--t-line); }
+#title:focus { outline: 1px solid var(--t-fg); background: var(--t-panel); }
 
-/* Title: > TIER LIST */
-body.terminal #title {
-	text-transform: uppercase;
-	letter-spacing: 0.08em;
-	border-radius: 0;
-}
-
-body.terminal #title:hover { outline-color: var(--t-line); }
-body.terminal #title:focus { outline: 1px solid var(--t-fg); background: var(--t-panel); }
-
-body.terminal .hint,
-body.terminal .t-meta,
-body.terminal .optional {
+.hint,
+.t-meta,
+.optional {
 	color: var(--t-dim);
 }
 
-/* Buttons: [ LABEL ] outlined, invert on hover */
-body.terminal button,
-body.terminal .toggle-btn {
-	background: transparent;
-	color: var(--t-fg);
-	border: 1px solid var(--t-line);
-	border-radius: 0;
-	text-transform: uppercase;
-	letter-spacing: 0.05em;
-}
+.tb-option.active { border-style: solid; border-color: #8fe3a8; box-shadow: inset 3px 0 0 #8fe3a8; }
 
+.tb-option:hover .tb-option-desc { color: var(--t-bg); }
 
-body.terminal .tb-option { text-transform: none; border-style: dashed; }
-body.terminal .tb-option.active { border-style: solid; border-color: #8fe3a8; box-shadow: inset 3px 0 0 #8fe3a8; }
-body.terminal .tb-option-desc { color: var(--t-dim); }
-body.terminal .tb-option:hover .tb-option-desc { color: var(--t-bg); }
-
-body.terminal button:hover,
-body.terminal .toggle-btn:hover {
-	filter: none;
+body.terminal button:hover {
 	background: var(--t-fg);
 	color: var(--t-bg);
 }
 
-body.terminal button:hover::before,
-body.terminal button:hover::after {
-	color: var(--t-bg);
-}
-
-body.terminal button.danger { color: #ff8a8a; border-color: rgba(255, 138, 138, 0.55); }
+button.danger { color: #ff8a8a; border-color: rgba(255, 138, 138, 0.55); }
 body.terminal button.danger:hover { background: #ff8a8a; color: var(--t-bg); }
-body.terminal button.success,
-body.terminal button.active { color: #8fe3a8; border-color: rgba(143, 227, 168, 0.6); }
+button.success,
+button.active { color: #8fe3a8; border-color: rgba(143, 227, 168, 0.6); }
 body.terminal button.success:hover,
 body.terminal button.active:hover { background: #8fe3a8; color: var(--t-bg); }
-body.terminal button.purple { color: #b79cff; border-color: #a78bfa; }
+button.purple { color: #b79cff; border-color: #a78bfa; }
 body.terminal button.purple:hover { background: #a78bfa; color: var(--t-bg); }
 
-body.terminal .vs-side button.won {
+.vs-side button.won {
 	color: #b79cff;
 	background: rgba(139, 92, 246, 0.2);
 	border-color: #a78bfa;
@@ -2461,85 +1678,30 @@ body.terminal .vs-side button.won {
 }
 
 body.terminal .vs-side button.won:hover { color: var(--t-bg); background: #a78bfa; }
-body.terminal .sum-label,
-body.terminal .sum-sep { color: var(--t-dim); }
-body.terminal .sum-tier { color: var(--t-fg); border-color: var(--t-line); }
-body.terminal .import-lists { border: 1px dashed var(--t-line); border-radius: 0; }
-body.terminal .import-lists legend,
-body.terminal .import-count { color: var(--t-dim); }
-body.terminal .import-option input,
-body.terminal .judges-global input { accent-color: var(--t-fg); }
-body.terminal .video-placeholder { border: 1px dashed var(--t-line); border-radius: 0; color: var(--t-dim); }
-body.terminal .video-placeholder .placeholder-play { color: var(--t-fg); background: transparent; border-color: var(--t-line); border-radius: 0; }
-body.terminal .video-placeholder .placeholder-play:hover { color: var(--t-bg); background: var(--t-fg); box-shadow: none; }
+.sum-label,
+.sum-sep { color: var(--t-dim); }
 
-body.terminal .rank-picker .rank-opt:not(.picked) {
-	color: var(--t-fg);
-	background: transparent;
-	border: 1px solid var(--t-line);
-}
+.import-lists legend,
+.import-count { color: var(--t-dim); }
+.import-option input,
+.judges-global input { accent-color: var(--t-fg); }
 
-body.terminal .rank-picker .rank-opt:not(.picked):hover { color: var(--t-bg); background: var(--t-fg); }
+.video-placeholder .placeholder-play:hover { color: var(--t-bg); background: var(--t-fg); box-shadow: none; }
 
 body.terminal .rank-picker .rank-opt.picked {
 	color: var(--tier); /* the letter in the tier colour — like the tier rows */
 	background: transparent;
-	border: 1px solid var(--tier);
-	box-shadow: none; /* no glow */
-	text-shadow: none;
+	border-color: var(--tier);
 }
 
 body.terminal button:disabled { opacity: 0.35; }
 body.terminal button:disabled:hover { background: transparent; color: var(--t-fg); }
-
-body.terminal .toggle-btn:has(input:checked) {
-	background: rgba(139, 92, 246, 0.25);
-	border-color: var(--t-fg);
-}
-
-body.terminal .toggle-btn input { accent-color: var(--t-fg); }
-
-body.terminal .tab,
-body.terminal .tab-new {
-	background: transparent;
-	border: 1px solid var(--t-line);
-	border-radius: 0;
-}
-
-body.terminal .tab.active {
-	background: rgba(139, 92, 246, 0.2);
-	border-color: var(--t-fg);
-}
-
-body.terminal .tab button,
-body.terminal .tab-initials {
-	border-radius: 0;
-}
-
-body.terminal .tab-new { color: var(--t-fg); }
-
-body.terminal .list-drop {
-	background: var(--t-bg);
-	border: 1px solid var(--t-line);
-	border-radius: 0;
-}
-
-body.terminal .list-drop-item {
-	font-family: var(--t-font);
-	color: var(--t-fg);
-	background: none;
-	border: 0;
-	border-radius: 0;
-	text-transform: none;
-}
 
 body.terminal .list-drop-item:hover,
 body.terminal .list-drop-item:focus-visible {
 	color: var(--t-fg);
 	background: rgba(139, 92, 246, 0.25);
 }
-
-body.terminal .list-drop-item .tab-initials { border-radius: 0; }
 
 body.terminal .list-drop-del {
 	color: var(--t-fg);
@@ -2550,223 +1712,80 @@ body.terminal .list-drop-del {
 
 body.terminal .list-drop-del:hover { color: #ff8a8a; background: none; }
 
-body.terminal #lists-dialog .tab,
-body.terminal #lists-dialog .tab-new { border-radius: 0; }
-
-body.terminal #stages { color: var(--t-dim); }
-body.terminal #stages .dot { border-radius: 0; border-color: var(--t-line); }
-body.terminal #stages li + li::before { background: none; border-top: 1px dashed var(--t-line); height: 0; }
 body.terminal #stages li.current,
-body.terminal #stages li.done { color: var(--t-fg); text-shadow: var(--t-glow); }
-body.terminal #stages li.current .dot { background: rgba(139, 92, 246, 0.35); border-color: var(--t-fg); }
-body.terminal #stages li.done .dot { background: transparent; border-color: #8fe3a8; color: #8fe3a8; }
+body.terminal #stages li.done { color: var(--t-fg); }
 
-/* Tiers: glowing letters in their tier colour instead of pastel blocks */
-body.terminal #tiers {
-	background: var(--t-line);
-	border: 1px solid var(--t-line);
-}
+#stages li.done .dot { background: transparent; border-color: #8fe3a8; color: #8fe3a8; }
 
-/* Neon terminal tier palette (still red → blue from S to F) */
-body.terminal {
-	--tier-S: #ff4d6d;
-	--tier-A: #ff9f43;
-	--tier-B: #ffd43b;
-	--tier-C: #a9e34b;
-	--tier-D: #3bc9db;
-	--tier-F: #748ffc;
-	--tier-U: #adb5bd;
-}
-
-body.terminal .tier { background: var(--t-panel); }
-body.terminal .tier .label {
+.tier .label {
 	background: var(--t-bg);
 	border-right: 1px solid var(--t-line);
 	color: var(--tier);
-	box-shadow: none;
-	text-shadow: none;
 }
 
-body.terminal .tier[data-tier="S"] { --tier: var(--tier-S); }
-body.terminal .tier[data-tier="A"] { --tier: var(--tier-A); }
-body.terminal .tier[data-tier="B"] { --tier: var(--tier-B); }
-body.terminal .tier[data-tier="C"] { --tier: var(--tier-C); }
-body.terminal .tier[data-tier="D"] { --tier: var(--tier-D); }
-body.terminal .tier[data-tier="F"] { --tier: var(--tier-F); }
+/* Neon tier palette (red → blue from S to F): the rows, seed badges, chips and rank buttons */
+.tier[data-tier="S"],
+.tier-S { --tier: #ff4d6d; }
+.tier[data-tier="A"],
+.tier-A { --tier: #ff9f43; }
+.tier[data-tier="B"],
+.tier-B { --tier: #ffd43b; }
+.tier[data-tier="C"],
+.tier-C { --tier: #a9e34b; }
+.tier[data-tier="D"],
+.tier-D { --tier: #3bc9db; }
+.tier[data-tier="F"],
+.tier-F { --tier: #748ffc; }
+.tier-U { --tier: #adb5bd; } /* unranked */
 
-body.terminal .tier-S { --tier: var(--tier-S); }
-body.terminal .tier-A { --tier: var(--tier-A); }
-body.terminal .tier-B { --tier: var(--tier-B); }
-body.terminal .tier-C { --tier: var(--tier-C); }
-body.terminal .tier-D { --tier: var(--tier-D); }
-body.terminal .tier-F { --tier: var(--tier-F); }
-body.terminal .tier-U { --tier: var(--tier-U); }
-body.terminal .seed-badge,
-
-body.terminal .tier-chip {
+.seed-badge,
+.tier-chip {
 	background: rgba(7, 6, 11, 0.85);
 	color: var(--tier);
 	box-shadow: inset 0 0 0 1px var(--tier);
 }
 
-body.terminal .dropzone.over { background: rgba(139, 92, 246, 0.12); }
-body.terminal #pool,
-
-body.terminal .seed-panel {
+.dropzone.over { background: rgba(139, 92, 246, 0.12); }
+#pool,
+.seed-panel {
 	background: var(--t-panel);
 	border: 1px solid var(--t-line);
-	border-radius: 0;
 }
 
-/* Locked bar: no outline or panel of its own — only the message is outlined (red) */
-body.terminal #locked-bar {
-	background: none;
-	border-color: transparent;
-}
-
-body.terminal .seed-panel .seeding-list {
-	background: none;
-	border: 0;
-}
-
-body.terminal .seeding-list,
-body.terminal .match {
-	background: var(--t-panel);
-	border: 1px dashed var(--t-line);
-	border-radius: 0;
-}
-
-body.terminal .card {
-	background-color: #15102a;
-	border: 1px solid var(--t-line);
-	border-radius: 0;
-	box-shadow: none;
-}
-
-body.terminal .card .card-btn,
-body.terminal .card .list-tag,
-body.terminal .seed-badge,
-body.terminal .tier-chip,
-body.terminal .slot-empty { border-radius: 0; }
-body.terminal .card.winner { box-shadow: 0 0 0 2px #a78bfa; }
-body.terminal .vs-side .card.winner { box-shadow: 0 0 0 3px #a78bfa; }
+.card.winner { box-shadow: 0 0 0 2px #a78bfa; }
+.vs-side .card.winner { box-shadow: 0 0 0 3px #a78bfa; }
 body.terminal .bracket .card.trace { box-shadow: 0 0 0 3px #c4b5fd; }
-.bracket.finished .card.winner:not(.trace),
-body.terminal .bracket.finished .card.winner:not(.trace) { box-shadow: none; }
+.bracket.finished .card.winner:not(.trace) { box-shadow: none; }
 
-body.terminal dialog {
-	background: var(--t-bg);
-	color: var(--t-fg);
-	border: 3px double var(--t-fg);
-	border-radius: 0;
-}
-
-body.terminal dialog input,
-body.terminal dialog textarea,
-body.terminal #add-dialog textarea {
+dialog input,
+dialog textarea {
 	background: var(--t-panel);
 	color: var(--t-fg);
 	border: 1px solid var(--t-line);
 	border-radius: 0;
 }
 
-body.terminal #judges-list li,
-body.terminal #vs-judges:not(:empty) {
+#judges-list li,
+#vs-judges:not(:empty) {
 	background: transparent;
 	border-color: var(--t-line);
-	border-radius: 0;
 }
 
-body.terminal #judges-list li { border-style: dashed; }
-body.terminal #vs-judges .hint { color: var(--t-dim); }
-body.terminal .wheel text { font-family: var(--t-font); }
-body.terminal .wheel .seg-a,
-body.terminal .wheel .seg-b { stroke: var(--t-bg); }
-body.terminal .wheel-pointer { color: var(--t-fg); }
+.pen-status,
+.die-name { color: var(--t-dim); }
 
-body.terminal select {
-	font-family: var(--t-font);
-	color: var(--t-fg);
-	background: var(--t-bg);
-	border: 1px solid var(--t-line);
-	border-radius: 0;
-}
-
-body.terminal .bracket-scroll,
-body.terminal.pan-board #board {
-	background: var(--t-panel);
-	border: 1px solid var(--t-line);
-	border-radius: 0;
-}
-
-body.terminal .pz-zoom { color: var(--t-dim); }
-body.terminal .tb-overlay { background: var(--t-bg); }
-
-body.terminal .tb-default,
-body.terminal .pen-status,
-body.terminal .die-name { color: var(--t-dim); }
-body.terminal .tb-ascii { font-family: var(--t-font); }
-
-body.terminal #confirm-dialog {
-	background: var(--t-bg);
-	color: var(--t-fg);
-	border: 1px solid var(--t-fg);
-	border-radius: 0;
-}
-
-body.terminal #toast.error {
+#toast.error {
 	color: #ff8a8a;
 	border-color: #ff8a8a;
 }
 
-body.terminal #toast {
-	background: var(--t-bg);
-	color: var(--t-fg);
-	border: 1px solid var(--t-fg);
-	border-radius: 0;
-}
-
-body.terminal .champion-banner {
+.podium .champion-banner,
+.podium .podium-place {
 	background: var(--t-panel);
-	border: 3px double #d4af37;
-	border-radius: 0;
 }
 
-body.terminal .champion-banner .card.mini,
-body.terminal .bracket .trophy .card.mini {
-	border-radius: 0;
-}
-
-body.terminal .place-label {
-	background: var(--t-bg);
-	border-right: 1px solid var(--t-line);
-	color: var(--place);
-	box-shadow: inset 4px 0 0 var(--place);
-	text-shadow: var(--t-glow);
-}
-
-body.terminal .podium {
-	background: var(--t-line);
-	border: 1px solid var(--t-line);
-}
-
-body.terminal .podium .champion-banner,
-
-body.terminal .podium .podium-place {
-	background: var(--t-panel);
-	border: 0;
-	border-radius: 0;
-}
-
-body.terminal .podium-place .card.mini { border-radius: 0; }
-
-body.terminal .bracket-lines path { stroke: var(--t-line); }
-body.terminal .bracket-lines path.done { stroke: #a78bfa; }
-
-body.terminal .champion-video,
-
-body.terminal #video-frame iframe {
-	border-radius: 0;
+.champion-video,
+#video-frame iframe {
 	border: 1px solid var(--t-line);
 }
 
@@ -2796,22 +1815,9 @@ body.terminal #video-frame iframe {
 		padding: 8px 16px;
 	}
 
-	#tiers,
-	.tier,
 	#pool-wrap { flex: none; }
-	.tier { min-height: 92px; }
-	#pool { min-height: 100px; }
-}
-
-@media (max-width: 600px) {
 	.podium { flex: none; height: 85vh; }
-}
-
-@media (max-width: 600px) {
 	.place-label { flex-basis: 56px; font-size: 1.5rem; }
-}
-
-@media (max-width: 600px) {
 	.tier { min-height: 92px; }
 	.label {
 		flex-basis: 56px;
@@ -2836,7 +1842,7 @@ body.terminal #video-frame iframe {
 		font-size: 0.55rem;
 	}
 	.card .edit-btn { left: 2px; }
-	.card .play-btn { right: 2px; width: 32px; border-radius: 8px; }
+	.card .play-btn { right: 2px; width: 32px; }
 	.card .name { font-size: 0.7rem; }
 	.card .name.long { font-size: 0.56rem; }
 	.card .name.longer { font-size: 0.52rem; }

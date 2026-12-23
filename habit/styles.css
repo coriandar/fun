@@ -1,0 +1,328 @@
+:root {
+	--fg: #c4b5fd;
+	--dim: #8b7fc0;
+	--line: rgba(196, 181, 253, 0.45);
+	--bg: #07060b;
+	--panel: #0e0b17;
+	--red: #ff8a8a;
+	--purple: #a78bfa;
+	--cell: 14px;
+	--fill: 78%; /* how solid the habit colours are */
+	--blend: 85%; /* how much of the habit colour is kept; the rest is the theme lavender */
+	color-scheme: dark;
+}
+
+* {
+	box-sizing: border-box;
+}
+
+body {
+	margin: 0;
+	font-family: "Cascadia Mono", Consolas, "DejaVu Sans Mono", Menlo, monospace;
+	background: var(--bg);
+	color: var(--fg);
+}
+
+/* iPhones ignore taps on plain areas unless they look clickable; editing ends on a tap outside the card */
+@media (hover: none) {
+	body:has(.editing) {
+		min-height: 100vh;
+		cursor: pointer;
+	}
+}
+
+main {
+	max-width: 1020px;
+	margin: 0 auto;
+	padding: 24px 16px 48px;
+}
+
+h1 {
+	margin: 0 0 16px;
+	text-align: center;
+	text-transform: uppercase;
+	letter-spacing: 0.08em;
+}
+
+/* ---------- Buttons ---------- */
+button {
+	--tone: var(--fg);
+	font: inherit;
+	padding: 6px 12px;
+	color: var(--tone);
+	background: transparent;
+	border: 1px solid var(--line);
+	border-radius: 0;
+	text-transform: uppercase;
+	letter-spacing: 0.05em;
+	cursor: pointer;
+}
+
+button.danger { --tone: var(--red); border-color: rgba(255, 138, 138, 0.55); }
+button.purple { --tone: #b79cff; border-color: var(--purple); }
+
+/* Mouse only: on touchscreens the hover would stay lit after a tap */
+@media (hover: hover) {
+	button:hover:enabled {
+		color: var(--bg);
+		background: var(--tone);
+	}
+}
+
+button:disabled {
+	opacity: 0.35;
+	cursor: not-allowed;
+}
+
+:focus-visible {
+	outline: 2px solid var(--fg);
+	outline-offset: 2px;
+}
+
+.buttons {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	gap: 8px;
+}
+
+.toolbar {
+	justify-content:flex-end;
+	margin-bottom: 12px;
+	margin-top: 12px;
+	height: 25px;
+}
+
+/* ---------- Habit cards ---------- */
+.habits {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 12px;
+}
+
+.habit {
+	padding: 16px;
+	background: var(--panel);
+	border: 1px solid var(--line);
+}
+
+/* Double-click marks today, so it shouldn't select text or zoom */
+.habit:not(.editing),
+.graph {
+	user-select: none;
+	-webkit-user-select: none; /* Safari */
+	-webkit-touch-callout: none;
+	touch-action: manipulation;
+}
+
+.habit-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	margin-bottom: 12px;
+}
+
+.habit-head h2 {
+	min-width: 0;
+	margin: 0;
+	font-size: 1.1rem;
+	overflow-wrap: anywhere;
+	cursor: text;
+}
+
+.habit-head input {
+	flex: 1 1 200px;
+	width: auto;
+	min-width: 0;
+}
+
+.swatches {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-bottom: 12px;
+}
+
+button.swatch {
+	width: 28px;
+	height: 28px;
+	padding: 0;
+	background: color-mix(in srgb, color-mix(in srgb, var(--tone) var(--blend), var(--fg)) var(--fill), transparent);
+	border: 3px solid var(--panel);
+}
+
+button.swatch[aria-pressed="true"] {
+	outline: 2px solid var(--fg);
+}
+
+button.swatch:focus-visible {
+	outline: 2px solid #fff;
+}
+
+.habit-head button {
+	font-size: 0.85rem;
+}
+
+.stats {
+	text-align: right;
+	margin: 8px 0 0;
+	font-size: 0.85rem;
+	color: var(--dim);
+}
+
+.empty {
+	margin: 0;
+	padding: 48px 16px;
+	text-align: center;
+	border: 1px dashed var(--line);
+}
+
+/* ---------- Activity graph ---------- */
+.graph {
+	overflow-x: auto; /* small screens: scroll the graph, not the page */
+}
+
+.graph-grid {
+	display: grid;
+	grid-auto-flow: column;
+	grid-template-rows: 16px repeat(7, var(--cell));
+	grid-template-columns: max-content;
+	grid-auto-columns: var(--cell);
+	gap: 3px;
+	width: max-content;
+	padding: 3px 8px 6px 0;
+}
+
+.month,
+.weekday {
+	font-size: 0.65rem;
+	line-height: var(--cell);
+	white-space: nowrap;
+	color: var(--dim);
+}
+
+.weekday {
+	position: sticky;
+	left: 0;
+	z-index: 1;
+	padding-right: 4px;
+	background: var(--panel);
+}
+
+.day {
+	--tone: rgba(196, 181, 253, 0.12);
+	background: var(--tone);
+}
+
+button.day {
+	padding: 0;
+	background: var(--tone);
+	border: 0;
+}
+
+.day.done { --tone: color-mix(in srgb, color-mix(in srgb, var(--colour) var(--blend), var(--fg)) var(--fill), transparent); }
+.day.future { opacity: 0.35; }
+
+.day.today,
+button.day:hover:enabled {
+	outline: 1px solid var(--fg);
+	outline-offset: 0;
+}
+
+/* Outside edit mode only today can be tapped, so its tap area reaches past the small square */
+.habit:not(.editing) button.day {
+	position: relative;
+}
+
+.habit:not(.editing) button.day::after {
+	content: "";
+	position: absolute;
+	inset: -6px;
+}
+
+button.day:focus-visible {
+	outline: 2px solid #fff;
+}
+
+/* ---------- Dialogs ---------- */
+dialog {
+	width: min(420px, calc(100vw - 32px));
+	margin: 24px auto auto; /* top centre */
+	padding: 20px;
+	color: var(--fg);
+	background: var(--bg);
+	border: 3px double var(--fg);
+}
+
+dialog::backdrop {
+	background: rgba(0, 0, 0, 0.6);
+}
+
+dialog form {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+}
+
+dialog h3,
+dialog p {
+	margin: 0;
+	overflow-wrap: anywhere;
+}
+
+dialog p {
+	font-size: 0.85rem;
+	color: var(--dim);
+}
+
+input,
+textarea {
+	width: 100%;
+	padding: 8px;
+	font: inherit;
+	color: inherit;
+	background: var(--panel);
+	border: 1px solid var(--line);
+	border-radius: 0;
+}
+
+textarea {
+	min-height: 120px;
+	word-break: break-all;
+	resize: vertical;
+}
+
+/* ---------- Toast ---------- */
+#toast {
+	inset: 24px 24px auto auto;
+	margin: 0;
+	max-width: min(420px, calc(100vw - 48px));
+	padding: 10px 16px;
+	color: var(--fg);
+	background: var(--bg);
+	border: 1px solid currentColor;
+}
+
+#toast.error {
+	color: var(--red);
+}
+
+/* ---------- Date shown while holding a day (script.js sets left and top) ---------- */
+#date-tip {
+	inset: auto;
+	margin: 0;
+	padding: 6px 10px;
+	font-size: 0.85rem;
+	white-space: nowrap;
+	color: var(--fg);
+	background: var(--bg);
+	border: 1px solid currentColor;
+	pointer-events: none;
+}
+
+/* Phones: bigger days to tap */
+@media (max-width: 600px) {
+	:root { --cell: 22px; }
+	input, textarea { font-size: 16px; } /* stops iOS zooming in */
+}

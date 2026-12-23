@@ -1,11 +1,10 @@
 import {
 	el,
-    randomInt
+	randomInt
 } from "./util.js";
 
 const LATER = 50;
-const reducedMotion = () => false;
-const later = (ms, alive, fn) => setTimeout(() => alive() && fn(), reducedMotion() ? ms * 0.25 : ms);
+const later = (ms, alive, fn) => setTimeout(() => alive() && fn(), ms);
 
 export function spin(container, match, nameOf, onDone, alive) {
 	const MAX_SLOTS = 8;
@@ -17,7 +16,7 @@ export function spin(container, match, nameOf, onDone, alive) {
 	const options = [...Array(MAX_SLOTS).keys()].filter((i) => teamOf(i) === winner);
 	const target = options[randomInt(options.length)];
 	const start = randomInt(MAX_SLOTS);
-	const laps = reducedMotion() ? 1 : 3;
+	const laps = 3;
 	const steps = laps * MAX_SLOTS + ((target - start + MAX_SLOTS) % MAX_SLOTS);
 	const show = (i) => { slots.forEach((s, k) => s.classList.toggle("on", k === i)); };
 
@@ -37,7 +36,7 @@ export function spin(container, match, nameOf, onDone, alive) {
 	art.append(
 		text(pad(14)), slot(0), text(pad(14) + "\n"),
 		text(pad(4)), slot(7), text(pad(9)), slot(1), text(pad(4) + "\n"),
-		slot(6), text(pad(8)), text(pad(8)), text(pad(8)), slot(2), text("\n"),
+		slot(6), text(pad(24)), slot(2), text("\n"),
 		text(pad(4)), slot(5), text(pad(9)), slot(3), text(pad(4) + "\n"),
 		text(pad(14)), slot(4), text(pad(14))
 	);
@@ -100,7 +99,7 @@ export function dice(container, match, nameOf, onDone, alive) {
 	container.replaceChildren(board, status);
 
 	const tumble = (done) => {
-		const steps = reducedMotion() ? 6 : 22;
+		const steps = 22;
 		let i = 0;
 		const step = () => {
 			const t = i / steps;
@@ -219,7 +218,7 @@ export function penalty(container, match, nameOf, onDone, alive) {
 			: { r: 1 + randomInt(2), c: 16 + side * (7 + randomInt(4)) };
 		const diveSide = outcome === "saved" ? side : outcome === "goal" ? -side : randomInt(2) ? -1 : 1;
 		const diveTo = outcome === "saved" ? target.c : 16 + diveSide * 8;
-		const FRAMES = reducedMotion() ? 3 : 5;
+		const FRAMES = 5;
 		let f = 0;
 		const frame = () => {
 			f++;
