@@ -1,0 +1,464 @@
+:root {
+	--fg: #c4b5fd;
+	--dim: #8b7fc0;
+	--line: rgba(196, 181, 253, 0.45);
+	--bg: #07060b;
+	--panel: #0e0b17;
+	--red: #ff8a8a;
+	--purple: #a78bfa;
+	--syntax-key: #83a2ff;
+	--syntax-keyword: #83a2ff;
+	--syntax-string: #7fe0b0;
+	--syntax-number: #fca482;
+	--syntax-literal: #fa82b0;
+	--syntax-type: #74cdec;
+	--syntax-call: #f2d67c;
+	--syntax-comment: var(--dim);
+	--removed: #ff8a8a; /* Compare's minimap */
+	--added: #7fe0b0;
+	--text-size: 0.85rem; /* in the boxes */
+	color-scheme: dark;
+}
+
+* {
+	box-sizing: border-box;
+}
+
+body {
+	margin: 0;
+	font-family: "Cascadia Mono", Consolas, "DejaVu Sans Mono", Menlo, monospace;
+	background: var(--bg);
+	color: var(--fg);
+}
+
+main {
+	height: 100vh;
+	padding: 64px 16px 16px; /* 16px all round; the top also has the row of buttons */
+}
+
+:focus-visible {
+	outline: 2px solid var(--fg);
+	outline-offset: 2px;
+}
+
+/* ---------- Menu: a button at the top left that opens a popover ---------- */
+#menu {
+	position: fixed;
+	top: 16px;
+	left: 16px;
+}
+
+.menu-list {
+	inset: 56px auto auto 16px; /* just under the button */
+	min-width: 200px;
+	max-height: calc(100vh - 72px);
+	margin: 0;
+	padding: 8px;
+	overflow-y: auto;
+	color: var(--fg);
+	background: var(--panel);
+	border: 1px solid var(--line);
+}
+
+.menu-list::backdrop {
+	background: rgba(0, 0, 0, 0.4);
+	backdrop-filter: blur(1.5px);
+}
+
+.menu-list a {
+	display: block;
+	padding: 8px 12px;
+	color: var(--dim);
+	text-decoration: none;
+	border: 1px solid transparent;
+}
+
+.menu-list a:hover {
+	color: var(--fg);
+}
+
+.menu-list a[aria-current] {
+	color: var(--fg);
+	border-color: var(--purple);
+}
+
+/* Workspaces 1 to 9, a small gap, then the tool's own buttons: top right, level with the menu button */
+.toolbar {
+	position: fixed;
+	top: 16px;
+	right: 16px;
+	display: flex;
+	gap: 16px;
+}
+
+.workspaces,
+.options {
+	display: flex;
+	gap: 4px;
+}
+
+/* Looks disabled, but a click still opens it */
+.workspaces .empty,
+.options button[aria-pressed="false"] {
+	opacity: 0.35;
+}
+
+/* ---------- Buttons ---------- */
+button {
+	--tone: var(--fg);
+	font: inherit;
+	padding: 6px 12px;
+	color: var(--tone);
+	background: transparent;
+	border: 1px solid var(--line);
+	border-radius: 0;
+	text-transform: uppercase;
+	letter-spacing: 0.05em;
+	cursor: pointer;
+}
+
+/* Mouse only: on touchscreens the hover would stay lit after a tap */
+@media (hover: hover) {
+	button:hover {
+		color: var(--bg);
+		background: var(--tone);
+	}
+}
+
+.workspaces button[aria-pressed="true"] {
+	color: var(--bg);
+	background: var(--tone);
+}
+
+/* ---------- Tools: shared layout ---------- */
+.tool {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	height: 100%;
+}
+
+.panes {
+	display: flex;
+	flex: 1;
+	gap: 12px;
+	min-height: 0;
+}
+
+textarea {
+	flex: 1;
+	min-width: 0;
+	min-height: 0;
+	padding: 12px;
+	font: inherit;
+	font-size: calc(var(--text-size) * var(--zoom, 1));
+	line-height: 1.5;
+	tab-size: var(--tab-size, 4); /* set in json.js */
+	white-space: pre; /* long lines scroll sideways instead of wrapping */
+	overflow: auto;
+	color: var(--fg);
+	background: var(--panel);
+	border: 1px solid var(--line);
+	border-radius: 0;
+	resize: none;
+}
+
+textarea::placeholder {
+	color: var(--dim);
+}
+
+/* JSON's input. Drag the corner to resize; the other box takes the space that's left */
+textarea.resizable {
+	white-space: pre-wrap; /* unformatted JSON is one long line, so this one wraps */
+	overflow-wrap: anywhere;
+	flex: none;
+	width: calc((100vw - 44px) / 3); /* a third, after the page padding and the gap */
+	min-width: 160px;
+	max-width: calc(100vw - 204px); /* leaves 160px for the other box */
+	resize: horizontal;
+}
+
+/* ---------- Highlighted box: see-through textarea over a coloured copy of its text ---------- */
+.code {
+	position: relative;
+	flex: 1;
+	min-width: 0;
+	min-height: 0;
+}
+
+/* Everything that affects text position must match the textarea */
+.code pre {
+	position: absolute;
+	inset: 0;
+	margin: 0;
+	padding: 12px;
+	overflow: hidden;
+	font: inherit;
+	font-size: calc(var(--text-size) * var(--zoom, 1));
+	line-height: 1.5;
+	tab-size: var(--tab-size, 4); /* set in json.js */
+	background: var(--panel);
+	border: 1px solid transparent;
+}
+
+.code textarea {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	color: transparent;
+	caret-color: var(--fg);
+	background: transparent;
+}
+
+.code textarea::selection {
+	color: transparent;
+	background: rgba(167, 139, 250, 0.35);
+}
+
+.syntax-key { color: var(--syntax-key); }
+.syntax-keyword { color: var(--syntax-keyword); }
+.syntax-string { color: var(--syntax-string); }
+.syntax-number { color: var(--syntax-number); }
+.syntax-literal { color: var(--syntax-literal); }
+.syntax-type { color: var(--syntax-type); }
+.syntax-call { color: var(--syntax-call); }
+.syntax-comment { color: var(--syntax-comment); }
+
+/* Compare: differing lines, with the part that changed marked more strongly */
+.compare {
+	--tab-size: 4; /* its own, whatever the JSON tool's TAB button is set to */
+}
+
+.diff {
+	width: max-content; /* line colours reach the end of the longest line */
+	min-width: 100%;
+}
+
+.diff mark {
+	color: inherit;
+	background: transparent;
+}
+
+.removed { background: rgba(255, 138, 138, 0.15); }
+.removed mark { background: rgba(255, 138, 138, 0.4); }
+.added { background: rgba(127, 224, 176, 0.12); }
+.added mark { background: rgba(127, 224, 176, 0.35); }
+
+/* Bottom row: vim mode on the left (vim.js), message in the centre, zoom at the far right (zoom.js) */
+.tool-foot {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+	align-items: center;
+	gap: 8px;
+	min-height: 24px;
+}
+
+.tool-foot .status {
+	grid-row: 1;
+	grid-column: 2;
+	text-align: center;
+}
+
+.vim-mode {
+	position: fixed;
+	bottom: 16px;
+	left: 16px;
+	height: 24px;
+	padding: 0 8px;
+	font-size: 0.85rem;
+}
+
+.vim-mode.off {
+	opacity: 0.35;
+}
+
+/* Outside insert mode vim.js draws a block cursor instead */
+.vim-block textarea {
+	caret-color: transparent;
+}
+
+/* Hidden copy of a wrapping box, to find where a character ends up */
+.vim-mirror {
+	position: fixed;
+	top: 0;
+	left: 0;
+	visibility: hidden;
+	pointer-events: none;
+}
+
+.vim-cursor {
+	position: fixed;
+	white-space: pre;
+	color: var(--bg);
+	background: var(--fg);
+	pointer-events: none;
+}
+
+.zoom {
+	grid-row: 1;
+	grid-column: 3;
+	display: flex;
+	justify-self: end;
+	gap: 4px;
+	font-size: 0.85rem;
+}
+
+.zoom button {
+	padding: 2px 10px;
+}
+
+.zoom input {
+	width: 6ch;
+	padding: 2px 0;
+	font: inherit;
+	text-align: center;
+	color: var(--fg);
+	background: transparent;
+	border: 1px solid transparent;
+	border-radius: 0;
+}
+
+.zoom input:hover,
+.zoom input:focus {
+	border-color: var(--line);
+}
+
+/* The highlighted line, over the coloured text but see-through */
+.line-mark {
+	position: absolute;
+	left: 0;
+	width: 100%;
+	background: rgba(196, 181, 253, 0.18);
+	outline: 1px solid var(--line);
+	outline-offset: -1px;
+}
+
+/* A .code box with its line numbers, and in Compare its minimap */
+.text-box {
+	display: flex;
+	flex: 1;
+	gap: 4px;
+	min-width: 0;
+	min-height: 0;
+}
+
+/* Text size and line height must match the textarea */
+.line-numbers {
+	position: relative;
+	flex: none;
+	width: calc(var(--digits) * 1ch);
+	overflow: hidden;
+	font-size: calc(var(--text-size) * var(--zoom, 1));
+	line-height: 1.5;
+	text-align: right;
+	white-space: pre;
+	color: var(--dim);
+	user-select: none;
+}
+
+.line-numbers div {
+	position: absolute;
+	top: 13px; /* the textarea's padding and border */
+	right: 0;
+}
+
+/* Shown by the MAP button */
+.minimap {
+	position: relative;
+	flex: 0 0 80px;
+	overflow: hidden;
+	background: var(--panel);
+	cursor: pointer;
+	touch-action: none; /* dragging scrolls the text, not the page */
+}
+
+html:not(.show-map) .minimap {
+	display: none;
+}
+
+.minimap canvas {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+}
+
+.minimap-view {
+	position: absolute;
+	left: 0;
+	right: 0;
+	min-height: 4px;
+	background: rgba(196, 181, 253, 0.15);
+	border: 1px solid var(--line);
+}
+
+/* Visible tabs and spaces: backgrounds, so the text keeps its exact width. One mark per tab or space */
+.white-tab {
+	background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' preserveAspectRatio='xMinYMid'%3E%3Cpath d='M2 8h10M9 5l3 3-3 3' fill='none' stroke='%238b7fc0' stroke-opacity='.5'/%3E%3C/svg%3E") 0 0 / calc(var(--tab-size, 4) * 1ch) 100%;
+}
+
+.white-space {
+	background: radial-gradient(circle, var(--dim) 1px, transparent 1.5px) 0 0 / 1ch 100%;
+}
+
+.status {
+	margin: 0;
+	font-size: 0.85rem;
+	color: var(--dim);
+	overflow-wrap: anywhere;
+}
+
+/* No message, no space: keeps the bottom gap the same as the sides */
+.status:empty {
+	display: none;
+}
+
+.status.error {
+	color: var(--red);
+}
+
+/* Narrow windows: panes stacked */
+@media (max-width: 700px) {
+	.panes {
+		flex-direction: column;
+	}
+
+	.workspaces,
+	.options {
+		gap: 2px;
+	}
+
+	/* No room to centre it between the vim mode and the zoom */
+	.tool-foot {
+		grid-template-columns: 80px minmax(0, 1fr) auto;
+	}
+
+	.toolbar button {
+		padding: 6px;
+	}
+
+	/* Stacked, so it resizes up and down instead */
+	textarea.resizable {
+		height: 35vh;
+		min-width: 100%;
+		max-width: 100%;
+		min-height: 80px;
+		max-height: 65vh;
+		resize: vertical;
+	}
+
+	:root { --text-size: 16px; } /* stops iOS zooming in */
+}
+
+/* Phones: the tool's own buttons beside the menu button, workspaces on a row below */
+@media (max-width: 560px) {
+	main { padding-top: 104px; }
+	.toolbar { top: 56px; }
+
+	.options {
+		position: fixed;
+		top: 16px;
+		right: 16px;
+	}
+}
