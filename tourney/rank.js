@@ -26,9 +26,18 @@ export function createRankScreen(viewport, app) {
 	const poolWrap = el("section");
 	poolWrap.id = "pool-wrap";
 	// Shown over the box while it's blurred
-	const rankBtn = button("Rank", "purple", app.rankRandom, "Rank a random unranked card");
+	const rankBtn = button("Rank", "purple", app.rankRandom);
 	rankBtn.id = "rank-random";
 	poolWrap.append(pool, rankBtn);
+	// Nothing left to rank: it says Blurred, and does nothing
+	function updateRankBtn() {
+		const empty = !pool.querySelector(".card");
+		rankBtn.textContent = empty ? "Blurred" : "Rank";
+		rankBtn.title = empty ? "No unranked cards left" : "Rank a random unranked card";
+		rankBtn.disabled = empty;
+	}
+	new MutationObserver(updateRankBtn).observe(pool, { childList: true });
+	updateRankBtn();
 
 	const isPanning = () => document.body.classList.contains("pan-board");
 	const screen = viewport.addScreen("rank-screen", { canPan: isPanning });
@@ -99,7 +108,7 @@ export function createRankScreen(viewport, app) {
 		});
 
 		card.addEventListener("touchstart", (e) => {
-			if (app.isLocked() || e.touches.length !== 1 || e.target.closest(".card-btn")) return;
+			if (app.isLocked() || e.touches.length !== 1) return; // holding its ✎ or ▶ picks it up too: they fill much of a small card
 			const { clientX: x, clientY: y } = e.touches[0];
 			cancelTouch();
 			touch = { card, x, y, startX: x, startY: y, active: false, scroll: 0 };
@@ -197,6 +206,7 @@ export function createRankScreen(viewport, app) {
 	document.fonts?.ready.then(sizeCards); // labels measure differently once the fonts have loaded
 
 	return {
+		element: screen.element,
 		render: () => viewport.show(screen),
 		pool,
 		zone: (tier) => tierZones[tier], // undefined for anything that isn't a tier

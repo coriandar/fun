@@ -6,6 +6,7 @@ import {
 	el,
 	finalLocked,
 	getYouTubeId,
+	openMatchesNow,
 	roundName,
 	seedTitle,
 	shuffle,
@@ -46,8 +47,14 @@ export function upgradeTournament(t) {
 // The tournament screen: the bracket (Tourney page), which pans, or the podium (Champion page), which doesn't.
 // app is what it needs from app.js: getState(), createCard() and openMatch().
 export function createTournamentScreen(viewport, app) {
-	const screen = viewport.addScreen("tournament-screen", { canPan: () => app.getState().page === "tourney", centre: true });
+	const screen = viewport.addScreen("tournament-screen", { canPan: () => app.getState().page === "tourney", centre: true, focus: nextMatch });
 	let shown = null; // the tournament whose bracket was last shown
+
+	// Where the bracket opens on a small screen: the next match to play, or the trophy once it's over
+	function nextMatch() {
+		const next = openMatchesNow(app.getState().tournament.knockout)[0];
+		return screen.element.querySelector(next ? `[data-match="${next.r}:${next.m}"]` : ".trophy");
+	}
 
 	const itemOf = (t, seed) => t.seeds.find((s) => s.seed === seed);
 
@@ -72,6 +79,7 @@ export function createTournamentScreen(viewport, app) {
 
 		function Match(match, r, m) {
 			const box = el("div", "match");
+			box.dataset.match = `${r}:${m}`;
 			boxes.set(`${r}:${m}`, box);
 			for (const seed of [match.a, match.b]) {
 				if (seed == null) box.append(el("div", "slot-empty", match.bye ? "bye" : ""));
@@ -189,7 +197,7 @@ export function createTournamentScreen(viewport, app) {
 			const banner = el("div", "champion-banner");
 			banner.append(el("div", "champion-label", "Champion"), TeamCard(t, seed, "winner"));
 			const ytId = getYouTubeId(itemOf(t, seed).link);
-			if (ytId && canEmbedVideo()) {
+			if (ytId && canEmbedVideo() && !app.getState().matchOpen) { // after the final: once its pop-up is closed
 				const player = youTubePlayer(ytId, `${nameOf(seed)} — video`, autoplay);
 				player.className = "champion-video";
 				banner.append(player);
@@ -239,5 +247,8 @@ export function createTournamentScreen(viewport, app) {
 		shown = tournament;
 	}
 
-	return { render };
+	// Off the page: emptied, so the champion's video doesn't play on out of sight
+	const clear = () => screen.element.replaceChildren();
+
+	return { render, clear };
 }

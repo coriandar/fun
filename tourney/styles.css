@@ -118,6 +118,22 @@ h1 {
 	z-index: 5;
 }
 
+/* Selected, to edit several together */
+body.selecting #rank-screen .card { cursor: pointer; }
+
+.card.selected {
+	outline: 3px solid #8fe3a8;
+	outline-offset: -3px;
+}
+
+/* Its toolbar stays in view: the cards can be a long way down */
+body.selecting #toolbar-root {
+	position: sticky;
+	top: 0;
+	z-index: 30;
+	background: var(--t-bg);
+}
+
 /* YouTube cards: thumbnail background, darkened toward the bottom so the text stays readable */
 .card.has-thumb {
 	background-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.05) 20%, rgba(0, 0, 0, 0.8) 75%), var(--thumb);
@@ -291,6 +307,8 @@ dialog label {
 	font-size: 0.9rem;
 }
 
+dialog label[hidden] { display: none; }
+
 dialog .optional {
 	font-size: 0.8rem;
 }
@@ -305,6 +323,8 @@ dialog .buttons {
 }
 
 /* Delete on the left, away from Cancel and Save */
+#edit-dialog .buttons { justify-content: flex-end; }
+
 #edit-dialog .danger {
 	margin-right: auto;
 }
@@ -364,13 +384,27 @@ dialog .buttons {
 	overflow-y: auto;
 }
 
-dialog label.judges-global {
+#edit-list { text-transform: uppercase; }
+
+/* A checkbox and its text on one line */
+dialog label.check-row {
 	flex-direction: row;
 	align-items: flex-start;
 	gap: 8px;
 	margin: 4px 0 10px;
 	font-size: 0.85rem;
 	cursor: pointer;
+}
+
+.import-row {
+	display: flex;
+	align-items: center;
+	gap: 16px;
+}
+
+.import-row > :first-child {
+	flex: 1;
+	min-width: 0;
 }
 
 dialog label.import-option {
@@ -509,11 +543,6 @@ dialog .buttons button {
 }
 
 /* ---------- Finished (locked) tier list ---------- */
-
-body.finished #tiers .edit-btn,
-body.finished #pool .edit-btn {
-	display: none;
-}
 
 body.finished #tiers .card,
 body.finished #pool .card {
@@ -702,9 +731,13 @@ body.finished #stages li:hover {
 }
 
 .card.mini .name { -webkit-line-clamp: 3; line-clamp: 3; }
-.card.mini .subtitle,
+.card.mini .subtitle { display: none; }
 .card.mini .list-tag {
-	display: none;
+	top: 3px;
+	right: 3px;
+	width: 15px;
+	height: 15px;
+	font-size: 0.45rem;
 }
 
 .seed-badge {
@@ -797,10 +830,21 @@ body.finished #stages li:hover {
 
 .vs-side .card.loser { opacity: 0.4; }
 
-.vs-side button {
+.vs-side > button {
 	min-width: 140px;
 	padding: 8px 12px;
 }
+
+/* How long the cards' videos play */
+dialog label.play-limit {
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	color: var(--t-dim);
+}
+
+dialog label.play-limit[hidden] { display: none; }
 
 /* Terminal-style ASCII "VS" */
 .vs-art {
@@ -911,6 +955,8 @@ body.finished #stages li:hover {
 	visibility: hidden;
 }
 
+.spin-row[hidden] { display: none; }
+
 .spin-row .hint {
 	flex-basis: 100%;
 	text-align: center;
@@ -969,34 +1015,6 @@ select {
 	background: var(--t-bg);
 	border: 1px solid var(--t-line);
 	border-radius: 0;
-}
-
-/* Default tie-breaker pop-up: one large option per method */
-#tb-options {
-	display: flex;
-	flex-direction: column;
-	gap: 8px;
-}
-
-.tb-option {
-	display: flex;
-	flex-direction: column;
-	align-items: flex-start;
-	gap: 2px;
-	width: 100%;
-	padding: 10px 12px;
-	text-align: left;
-	text-transform: none;
-	border-style: dashed;
-}
-
-.tb-option-label {
-	font-weight: 700;
-}
-
-.tb-option-desc {
-	font-size: 0.8rem;
-	color: var(--t-dim);
 }
 
 .pen-status {
@@ -1158,7 +1176,7 @@ body.measure-rows #rank-screen { position: static; flex: 1 1 0; min-height: 0; b
 	min-height: 100px;
 }
 
-/* Blur: only the cards, not the box itself, with Rank in the middle while there are cards to rank */
+/* Blur: only the cards, not the box itself, with Rank in the middle (Blurred when there are none left to rank) */
 body.blur-pool:not(.finished) #pool { overflow: hidden; }
 body.blur-pool:not(.finished) #pool .card { filter: blur(8px); }
 
@@ -1172,7 +1190,8 @@ body.blur-pool:not(.finished) #pool .card { filter: blur(8px); }
 }
 
 #rank-random:not(:hover) { background: var(--t-bg); }
-body.blur-pool:not(.finished) #pool:not(:empty) + #rank-random { display: block; }
+body.blur-pool:not(.finished) #pool + #rank-random { display: block; }
+#rank-random:disabled { pointer-events: none; } /* cards can still be dropped where it is */
 
 .bracket {
 	position: relative;
@@ -1348,6 +1367,7 @@ body.blur-pool:not(.finished) #pool:not(:empty) + #rank-random { display: block;
 .champion-banner .card.mini .name.longer { font-size: 0.72rem; }
 .champion-banner .card.mini .subtitle { display: -webkit-box; font-size: 0.72rem; }
 .champion-banner .card.mini .seed-badge { font-size: 0.65rem; }
+.champion-banner .card.mini .list-tag { width: 20px; height: 20px; font-size: 0.5rem; }
 
 /* ---------- Champion page: Champion, then 2nd, then 3rd — stacked, full width, each with its
 	place number on the left in the same style as the S–F tier labels ---------- */
@@ -1458,6 +1478,10 @@ body.blur-pool:not(.finished) #pool:not(:empty) + #rank-random { display: block;
 	line-height: 1.15;
 }
 
+/* Short windows: the cards are too narrow for the seed and the list side by side */
+@container (max-height: 108px) {
+	.podium-place .card.mini .list-tag { top: auto; right: auto; bottom: 2px; left: 2px; }
+}
 .podium-place .card.mini .name { font-size: 0.85rem; }
 .podium-place .card.mini .play-btn { width: 36px; height: 18px; bottom: 5px; right: 5px; font-size: 0.6rem; }
 .podium-place.silver .card.mini { box-shadow: 0 0 0 3px #c0c0c0; }
@@ -1465,7 +1489,8 @@ body.blur-pool:not(.finished) #pool:not(:empty) + #rank-random { display: block;
 
 /* Video pop-up */
 #video-dialog {
-	width: min(900px, calc(100vw - 32px));
+	/* narrower in a short window, so the video leaves room for what's under it */
+	width: min(900px, calc(100vw - 32px), max(420px, calc((100vh - 370px) * 16 / 9)));
 }
 
 #video-frame iframe {
@@ -1641,6 +1666,7 @@ body.finished .card .play-btn.no-link { display: none; }
 }
 
 /* ---------- Colours and hover: buttons, tiers, cards, pop-ups ----------
+	Button hovers are only for a real pointer: on a touchscreen they stick after a tap.
 	"body.terminal" only stays where a rule needs it to win over a more specific one */
 
 #title:hover { outline-color: var(--t-line); }
@@ -1652,23 +1678,27 @@ body.finished .card .play-btn.no-link { display: none; }
 	color: var(--t-dim);
 }
 
-.tb-option.active { border-style: solid; border-color: #8fe3a8; box-shadow: inset 3px 0 0 #8fe3a8; }
-
-.tb-option:hover .tb-option-desc { color: var(--t-bg); }
-
-body.terminal button:hover {
-	background: var(--t-fg);
-	color: var(--t-bg);
+@media (hover: hover) {
+	body.terminal button:hover {
+		background: var(--t-fg);
+		color: var(--t-bg);
+	}
 }
 
 button.danger { color: #ff8a8a; border-color: rgba(255, 138, 138, 0.55); }
-body.terminal button.danger:hover { background: #ff8a8a; color: var(--t-bg); }
+@media (hover: hover) {
+	body.terminal button.danger:hover { background: #ff8a8a; color: var(--t-bg); }
+}
 button.success,
 button.active { color: #8fe3a8; border-color: rgba(143, 227, 168, 0.6); }
-body.terminal button.success:hover,
-body.terminal button.active:hover { background: #8fe3a8; color: var(--t-bg); }
+@media (hover: hover) {
+	body.terminal button.success:hover,
+	body.terminal button.active:hover { background: #8fe3a8; color: var(--t-bg); }
+}
 button.purple { color: #b79cff; border-color: #a78bfa; }
-body.terminal button.purple:hover { background: #a78bfa; color: var(--t-bg); }
+@media (hover: hover) {
+	body.terminal button.purple:hover { background: #a78bfa; color: var(--t-bg); }
+}
 
 .vs-side button.won {
 	color: #b79cff;
@@ -1677,14 +1707,16 @@ body.terminal button.purple:hover { background: #a78bfa; color: var(--t-bg); }
 	font-weight: 700;
 }
 
-body.terminal .vs-side button.won:hover { color: var(--t-bg); background: #a78bfa; }
+@media (hover: hover) {
+	body.terminal .vs-side button.won:hover { color: var(--t-bg); background: #a78bfa; }
+}
 .sum-label,
 .sum-sep { color: var(--t-dim); }
 
 .import-lists legend,
 .import-count { color: var(--t-dim); }
 .import-option input,
-.judges-global input { accent-color: var(--t-fg); }
+.check-row input { accent-color: var(--t-fg); }
 
 .video-placeholder .placeholder-play:hover { color: var(--t-bg); background: var(--t-fg); box-shadow: none; }
 
@@ -1789,7 +1821,8 @@ dialog textarea {
 	border: 1px solid var(--t-line);
 }
 
-@media (min-width: 601px) {
+/* Cards sized to share the window's height: everything but phones (see the end of the file) */
+@media (min-width: 601px) and (min-height: 501px), (min-width: 601px) and (pointer: fine) {
 	#tiers .tier .card,
 	#pool .card {
 		--s: var(--card-s, 110px);
@@ -1808,43 +1841,282 @@ dialog textarea {
 	#pool .card .subtitle { font-size: clamp(0.5rem, calc(var(--s) * 0.09), 0.65rem); }
 }
 
-@media (max-width: 600px) {
+/* Match and video pop-ups: as big as the window allows, everywhere but phones */
+@media (min-width: 601px) and (min-height: 501px), (min-width: 601px) and (pointer: fine) {
+	/* --card: up to double size, then --u (one pixel, up to two) grows the rest into the height that's left.
+	   --rest: the height of everything but the cards, at normal size */
+	#match-dialog {
+		--rest: calc(326px + var(--judges, 0) * 44px);
+		--card: clamp(170px, min(100vh - 32px - var(--rest), (100vw - 80px) / 2.9), 340px);
+		--u: clamp(1px, (100vh - 372px) / (326 + var(--judges, 0) * 44), 2px);
+		width: min(1280px, calc(100vw - 32px), max(640px, calc(var(--card) * 3.76)));
+		max-height: calc(100vh - 16px);
+		font-size: calc(16 * var(--u));
+	}
+
+	#match-dialog h3 { font-size: calc(18.7 * var(--u)); }
+	#match-dialog .match-body { gap: calc(12 * var(--u)); }
+	#match-dialog button,
+	#match-dialog select { font-size: calc(16 * var(--u)); padding: calc(6 * var(--u)) calc(10 * var(--u)); }
+	#match-dialog .buttons button { min-width: calc(100 * var(--u)); }
+	#match-dialog .spin-row button.spin { min-width: calc(160 * var(--u)); }
+	#match-dialog label.play-limit { font-size: calc(14 * var(--u)); }
+	#match-dialog #vs-judges .hint { font-size: calc(13.6 * var(--u)); }
+
+	.versus { flex-wrap: nowrap; gap: calc(var(--card) * 0.09); }
+	.vs-side { gap: calc(10 * var(--u)); }
+	#match-dialog .vs-side > button { min-width: calc(var(--card) * 0.82); }
+	.vs-art { flex: none; font-size: calc(var(--card) * 0.065); }
+
+	.vs-side .card {
+		width: var(--card);
+		height: var(--card);
+		padding: calc(var(--card) * 0.18) calc(var(--card) * 0.06) calc(var(--card) * 0.19);
+	}
+	.vs-side .card .name { font-size: calc(var(--card) * 0.099); }
+	.vs-side .card .name.long { font-size: calc(var(--card) * 0.085); }
+	.vs-side .card .name.longer { font-size: calc(var(--card) * 0.073); }
+	.vs-side .card .subtitle { font-size: calc(var(--card) * 0.073); }
+	.vs-side .card .seed-badge { font-size: calc(var(--card) * 0.066); }
+	.vs-side .card .list-tag {
+		width: calc(var(--card) * 0.118);
+		height: calc(var(--card) * 0.118);
+		font-size: calc(var(--card) * 0.047);
+	}
+	.vs-side .card .play-btn {
+		width: calc(var(--card) * 0.235);
+		height: calc(var(--card) * 0.118);
+		font-size: calc(var(--card) * 0.065);
+	}
+
+	#match-dialog .wheel-ascii,
+	#match-dialog .pen-ascii { font-size: min(calc(15 * var(--u)), 1.9vw); }
+	#match-dialog .wheel-result { font-size: calc(17.6 * var(--u)); }
+}
+
+/* Video: what's under it shares one line, which leaves more height for the video */
+@media (min-width: 1020px) and (min-height: 501px), (min-width: 1020px) and (pointer: fine) {
+	#video-dialog {
+		--rest: 150px; /* the height of everything but the video */
+		--video: min(1800px, 100vw - 92px, (100vh - 32px - var(--rest)) * 16 / 9);
+		width: max(420px, calc(var(--video) + 46px));
+		max-height: calc(100vh - 16px);
+	}
+	#video-dialog:has(.play-limit:not([hidden])) { --rest: 194px; }
+	#video-dialog:has(.rank-picker:not([hidden])) { --rest: 216px; width: max(980px, calc(var(--video) + 46px)); }
+
+	/* The match: the same size as the video that opens over it, with the cards and the rest grown to fill it */
+	#match-dialog {
+		--video: min(1800px, 100vw - 92px, (100vh - 182px) * 16 / 9);
+		--w: calc(var(--video) + 46px);
+		--h: calc(var(--video) * 9 / 16 + 132px);
+		--u: clamp(1px, var(--h) / (616 + var(--judges, 0) * 44), 2px);
+		--card: clamp(170px, min(var(--h) - (326 + var(--judges, 0) * 44) * var(--u), (var(--w) - 48px) / 2.9), 600px);
+		width: var(--w);
+	}
+	#match-dialog form { min-height: calc(var(--h) - 46px); }
+	#match-dialog .match-body { flex: 1; justify-content: center; }
+
+	#video-dialog .match-body { flex-flow: row wrap; align-items: center; justify-content: center; column-gap: 24px; }
+	#video-dialog h3,
+	#video-frame { flex: 0 0 100%; }
+	#video-frame iframe,
+	.video-placeholder { width: min(100%, var(--video)); margin: 0 auto; }
+	#video-dialog .rank-picker,
+	#video-dialog .spin-row { margin: 0; }
+}
+
+/* ---------- Touchscreens, any size ---------- */
+button,
+.card-btn { touch-action: manipulation; } /* no double-tap zoom: + and − get tapped quickly */
+
+@media (hover: none) {
+	#rank-random { background: var(--t-bg); }
+}
+
+@media (pointer: coarse) {
+	/* A bigger area to tap than the button drawn; the card clips it at its edges */
+	.card .card-btn::after {
+		content: "";
+		position: absolute;
+		inset: -10px -6px;
+	}
+
+	/* iPhones zoom the page into any smaller text box */
+	dialog input:not([type="checkbox"]),
+	dialog textarea,
+	select { font-size: 16px; }
+}
+
+/* ---------- Phones: upright, or on their side ---------- */
+@media (max-width: 600px), (max-height: 500px) and (pointer: coarse) {
+	html {
+		-webkit-text-size-adjust: 100%;
+		text-size-adjust: 100%;
+	}
+
 	main {
 		height: auto;
 		min-height: 100dvh;
-		padding: 8px 16px;
+		padding: 10px;
 	}
 
+	/* Header */
+	#title-row { margin-bottom: 10px; }
+	#title { font-size: 1.25rem; padding: 2px 4px; letter-spacing: 0.04em; }
+	#list-drop-btn { min-width: 40px; min-height: 40px; padding: 0; }
+	#title-row { position: relative; }
+	.title-switch { position: static; } /* the dropdown lines up with the page's edge, not the button */
+	.list-drop { width: max-content; max-width: calc(100vw - 20px); }
+	.list-drop-item { min-height: 44px; }
+	.list-drop-del { min-width: 44px; min-height: 44px; }
+
+	#stages { flex-wrap: nowrap; margin: 0 0 10px; font-size: 0.8rem; }
+	#stages li { min-height: 32px; }
+	#stages li + li::before { width: clamp(6px, 4vw, 40px); margin: 0 4px; }
+
+	/* Toolbars: one row, the buttons sharing its width */
+	#toolbar,
+	#locked-bar,
+	.t-head { flex-wrap: nowrap; gap: 6px; margin-bottom: 10px; }
+	.t-head .buttons { display: contents; }
+
+	#toolbar button,
+	#locked-bar button,
+	.t-head .buttons button {
+		flex: 1 1 auto;
+		width: auto;
+		min-height: 40px;
+		margin: 0;
+		padding: 4px;
+		font-size: 0.75rem;
+		letter-spacing: 0.02em;
+	}
+
+	#toolbar button { flex: 1 1 0; max-width: calc((100% - 24px) / 5); } /* fifths, however many there are */
+	#rank-random { min-height: 44px; }
+
+	/* Tier list: three cards to a row on an upright phone */
+	.tier { min-height: 68px; }
+	.label,
+	.place-label { flex-basis: 40px; font-size: 1.4rem; }
 	#pool-wrap { flex: none; }
-	.podium { flex: none; height: 85vh; }
-	.place-label { flex-basis: 56px; font-size: 1.5rem; }
-	.tier { min-height: 92px; }
-	.label {
-		flex-basis: 56px;
-		font-size: 1.5rem;
+
+	#tiers .card,
+	#pool .card {
+		width: clamp(74px, calc((100vw - 90px) / 3), 104px);
+		height: clamp(92px, calc((100vw - 90px) / 3), 104px); /* room for the buttons under the name */
+		padding: 22px 4px 28px;
 	}
-	.card {
-		width: 80px;
-		height: 80px;
-		padding: 18px 4px 20px;
-	}
-	.card .list-tag {
-		top: 2px;
-		right: 2px;
-		width: 16px;
-		height: 16px;
-		font-size: 0.45rem;
-	}
-	.card .card-btn {
-		width: 16px;
-		height: 16px;
-		bottom: 2px;
-		font-size: 0.55rem;
-	}
-	.card .edit-btn { left: 2px; }
-	.card .play-btn { right: 2px; width: 32px; }
-	.card .name { font-size: 0.7rem; }
-	.card .name.long { font-size: 0.56rem; }
-	.card .name.longer { font-size: 0.52rem; }
-	.card .subtitle { font-size: 0.6rem; -webkit-line-clamp: 1; line-clamp: 1; }
+
+	#tiers .card .name,
+	#pool .card .name { font-size: 0.72rem; }
+	#tiers .card .name.long,
+	#pool .card .name.long { font-size: 0.62rem; }
+	#tiers .card .name.longer,
+	#pool .card .name.longer { font-size: 0.55rem; }
+	#tiers .card .subtitle,
+	#pool .card .subtitle { font-size: 0.6rem; -webkit-line-clamp: 1; line-clamp: 1; }
+
+	#tiers .card-btn,
+	#pool .card-btn { width: 26px; height: 24px; font-size: 0.75rem; }
+	#tiers .play-btn,
+	#pool .play-btn { width: 36px; }
+
+	/* Row under the tier list and the bracket: the tier counts get a line of their own */
+	.t-info { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+	.t-info > span:empty { display: none; }
+	#tier-summary { flex: 1 0 100%; order: -1; gap: 4px 10px; font-size: 0.75rem; }
+	.sum-sep { display: none; }
+	.t-info button.small,
+	.pz-controls button { min-width: 38px; min-height: 40px; }
+	.t-info:not(#summary-row) { flex-wrap: nowrap; }
+	.t-info .t-meta { font-size: 0.7rem; }
+	.t-info:not(#summary-row) .t-info-group { min-width: 0; flex-shrink: 1; }
+	.pz-controls { flex: none; gap: 4px; }
+	.pz-zoom { min-width: 0; }
+
+	/* Pop-ups */
+	dialog { width: calc(100vw - 20px); max-width: 640px; max-height: calc(100dvh - 20px); padding: 14px; }
+	#add-dialog,
+	#export-dialog,
+	#match-dialog,
+	#video-dialog { width: calc(100vw - 20px); }
+	#add-dialog textarea,
+	#export-dialog textarea { min-height: min(180px, 35dvh); }
+	dialog .buttons { flex-wrap: nowrap; }
+	dialog .buttons button { flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 6px 12px; }
+	#confirm-dialog .buttons button { min-height: 44px; }
+	#edit-dialog .danger { margin-right: 0; }
+	.import-lists { min-width: 0; }
+	.import-row { flex-wrap: wrap; gap: 0; } /* Keep rank under the list's name */
+	.import-row > :first-child { flex-basis: 100%; }
+	.import-row > :last-child { margin-left: 28px; }
+	.share-mode button { min-height: 40px; }
+	dialog label.check-row,
+	dialog label.import-option { align-items: center; min-height: 40px; }
+	dialog input[type="checkbox"] { width: 20px; height: 20px; margin: 0; }
+	.judge-remove { min-width: 40px; min-height: 40px; }
+	.judge-add button { padding: 8px 10px; }
+
+	.rank-picker { display: grid; grid-template-columns: repeat(6, minmax(0, 52px)); gap: 6px; }
+	.rank-picker .rank-opt { width: auto; height: 48px; }
+	#video-frame iframe,
+	.video-placeholder { width: min(100%, calc(40dvh * 16 / 9)); margin: 0 auto; }
+
+	/* Match: the two cards side by side */
+	.versus { flex-wrap: nowrap; gap: 8px; }
+	.vs-side { flex: 0 1 150px; min-width: 0; }
+	.vs-side .card { width: 100%; height: auto; aspect-ratio: 1; padding: 26px 6px 30px; }
+	.vs-side .card .name { font-size: 0.9rem; }
+	.vs-side .card .name.long { font-size: 0.75rem; }
+	.vs-side .card .name.longer { font-size: 0.65rem; }
+	.vs-side .card .subtitle { font-size: 0.65rem; -webkit-line-clamp: 1; line-clamp: 1; }
+	.vs-side .card .card-btn { width: 44px; height: 26px; }
+	.vs-side > button { width: 100%; min-width: 0; min-height: 44px; }
+	.vs-art { flex: none; font-size: 4px; }
+
+	.judge-row { grid-template-columns: minmax(0, 0.7fr) minmax(0, 1fr) minmax(0, 1fr); font-size: 0.8rem; }
+	.judge-row .vote { min-height: 40px; padding: 4px; letter-spacing: 0; }
+	.spin-row { flex-wrap: wrap; }
+	.play-limit select,
+	.spin-row select,
+	.spin-row button.spin { min-height: 44px; }
+
+	/* Tie-breakers: room for the tallest (dice), and never cut off at the top */
+	#match-dialog .match-body { min-height: 360px; }
+	.tb-overlay { inset: -4px; padding: 4px; } /* covers the winner's outline too */
+	.tb-overlay .wheel-area { max-height: none; margin: auto; }
+	.wheel-ascii,
+	.pen-ascii { font-size: min(0.7rem, 3vw); }
+	.dice-board { gap: 16px; }
+	.die-block { max-width: 45%; }
+	.die { font-size: 0.85rem; }
+
+	/* Champion page: each place as tall as what's in it */
+	.podium { flex: none; }
+	.podium .place-row.gold,
+	.podium .place-row.silver,
+	.podium .place-row.bronze { flex: none; }
+	.podium .place-row .champion-banner,
+	.podium .place-row .podium-place { container-type: normal; padding: 12px 10px; }
+	.podium .champion-banner .card.mini { width: 140px; height: 140px; }
+	.champion-video { width: min(100%, calc(60dvh * 16 / 9)); height: auto; }
+	.podium .podium-place .card.mini,
+	.podium .podium-place .slot-empty { width: 96px; height: 96px; padding: 20px 4px 24px; }
+	.podium-place .card.mini .name { font-size: 0.72rem; }
+	.podium-place .card.mini .name.long { font-size: 0.62rem; }
+	.podium-place .card.mini .name.longer { font-size: 0.55rem; }
+	.podium-name { max-width: 100%; font-size: 1.1rem; }
+}
+
+/* On its side: the title and the stages share a line, leaving more height for the page */
+@media (min-width: 601px) and (max-height: 500px) and (pointer: coarse) {
+	#header-root { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 8px; }
+	#title-row,
+	#stages { margin: 0; }
+	#title-row { min-width: 0; }
+	#stages { flex: none; }
+	#match-dialog .match-body { min-height: 0; }
+	#tier-summary { flex: 1 1 0; order: 0; }
 }

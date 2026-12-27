@@ -2,11 +2,12 @@ import { el } from "./util.js";
 
 const MIN_ZOOM = 0.2;
 const MAX_ZOOM = 10;
+const READABLE_ZOOM = 0.6; // fitted smaller than this, the text is too small to read (phones)
 
 // The base view in the middle of the page. It holds the screens (rank.js, tournament.js), shows one at a
 // time, and pans and zooms it.
 // Mouse: wheel zooms, right- or middle-drag pans. Trackpad: two fingers pan, pinch zooms.
-// Touchscreen: two fingers pan and pinch together.
+// Touchscreen: one finger pans, two fingers pan and pinch together.
 // onChange: the view moved or was zoomed.
 export function createViewport(root, { onChange }) {
 	const screens = [];
@@ -24,14 +25,15 @@ export function createViewport(root, { onChange }) {
 
 	/* ---------- Screens ---------- */
 	// canPan: whether it pans right now. centre: fit it in the middle, not at the top.
+	// focus: gives the element to open on when the whole screen would be too small to read fitted
 	// Every screen stays on the page, hidden until it's shown, and keeps its own pan and zoom
-	function addScreen(id, { canPan, centre = false }) {
+	function addScreen(id, { canPan, centre = false, focus = null }) {
 		const element = el("div", "screen");
 		element.id = id;
 		element.hidden = true;
 		root.append(element);
 		sizer.observe(element);
-		const screen = { element, canPan, centre, view: null }; // view: { x, y, s, fitted }
+		const screen = { element, canPan, centre, focus, view: null }; // view: { x, y, s, fitted }
 		screens.push(screen);
 		return screen;
 	}
@@ -46,13 +48,13 @@ export function createViewport(root, { onChange }) {
 		apply();
 	}
 
-	// Back to the starting view: everything fitted
+	// Back to the starting view
 	function reset(screen) {
 		screen.view = null;
 		if (screen !== current) return; // fitted when it's shown
 		root.classList.toggle("pan", canPan());
 		apply();
-		requestAnimationFrame(fit);
+		requestAnimationFrame(start);
 	}
 
 	/* ---------- View ---------- */
@@ -78,6 +80,24 @@ export function createViewport(root, { onChange }) {
 		setView((vw - w * s) / 2, current.centre ? Math.max(0, (vh - h * s) / 2) : 0, s, true);
 	}
 
+	// The starting view: everything fitted or, when that's too small to read, full size around the focus
+	function start() {
+		fit();
+		if (!canPan() || !current.view || current.view.s >= READABLE_ZOOM) return;
+		const target = current.focus?.();
+		if (!target) return;
+		const { x, y, s } = current.view;
+		const box = target.getBoundingClientRect();
+		const [midX, midY] = local(box.left + box.width / 2, box.top + box.height / 2);
+		// Centred on the target, but not past the screen's edges
+		const place = (mid, size, room) => (size <= room ? (room - size) / 2 : Math.min(0, Math.max(room - size, room / 2 - mid)));
+		setView(
+			place((midX - x) / s, current.element.offsetWidth, root.clientWidth),
+			place((midY - y) / s, current.element.offsetHeight, root.clientHeight),
+			1
+		);
+	}
+
 	function moveTo(x, y) {
 		setView(x, y, current.view.s);
 	}
@@ -94,7 +114,11 @@ export function createViewport(root, { onChange }) {
 	}
 
 	// Stays fitted while the window or the screen changes size, until you pan or zoom yourself
-	const sizer = new ResizeObserver(() => { if (canPan() && (!current.view || current.view.fitted)) fit(); });
+	const sizer = new ResizeObserver(() => {
+		if (!canPan()) return;
+		if (!current.view) start();
+		else if (current.view.fitted) fit();
+	});
 	sizer.observe(root);
 
 	/* ---------- Wheel and trackpad ---------- */
@@ -122,20 +146,37 @@ export function createViewport(root, { onChange }) {
 	let moved = false; // the last drag moved: swallow the click that ends it
 	const touches = new Map(); // pointerId → [clientX, clientY]
 	let pinch = null; // the first two fingers, and the view when they went down
-	let swallowClick = false; // two fingers were down: don't let lifting them tap a match or card
+	let slide = null; // one finger: where it went down, the view then, and whether it has moved
+	let swallowClick = false; // the touch panned or pinched: don't let lifting it tap a match or card
 
 	const fingers = () => {
 		const [a, b] = touches.values();
 		return { mid: local((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), dist: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1 };
 	};
-	const startPinch = () => (pinch = { ...fingers(), view: current.view });
+	const startPinch = () => {
+		slide = null;
+		pinch = { ...fingers(), view: current.view };
+	};
+	const startSlide = (moving) => {
+		const [[x, y]] = touches.values();
+		slide = { x, y, view: current.view, moving };
+	};
+	const slideTo = (x, y) => {
+		if (root.querySelector(".touch-dragging")) return (slide = null); // a held card was picked up: carrying it
+		const dx = x - slide.x;
+		const dy = y - slide.y;
+		if (!slide.moving && Math.hypot(dx, dy) <= 10) return; // still a tap or a hold
+		slide.moving = true;
+		swallowClick = true;
+		moveTo(slide.view.x + dx, slide.view.y + dy);
+	};
 
 	root.addEventListener("pointerdown", (e) => {
 		if (touches.size === 0) swallowClick = false;
 		if (!ready(e)) return;
 		if (e.pointerType === "touch") {
 			touches.set(e.pointerId, [e.clientX, e.clientY]);
-			if (touches.size < 2) return;
+			if (touches.size < 2) return startSlide(false);
 			startPinch();
 			swallowClick = true;
 		} else if (e.button === 1 || e.button === 2) {
@@ -155,6 +196,7 @@ export function createViewport(root, { onChange }) {
 			moveTo(drag.view.x + dx, drag.view.y + dy);
 		} else if (touches.has(e.pointerId)) {
 			touches.set(e.pointerId, [e.clientX, e.clientY]);
+			if (slide) slideTo(e.clientX, e.clientY);
 			if (!pinch) return;
 			const { mid, dist } = fingers();
 			scaleTo((pinch.view.s * dist) / pinch.dist, pinch.view, pinch.mid, mid);
@@ -165,7 +207,8 @@ export function createViewport(root, { onChange }) {
 		if (drag?.id === e.pointerId) drag = null;
 		if (touches.delete(e.pointerId)) {
 			if (touches.size >= 2) startPinch(); // still two fingers down: carry on from here
-			else pinch = null;
+			else pinch = slide = null;
+			if (touches.size === 1) startSlide(true); // one finger left after a pinch: it pans
 		}
 		if (!drag && touches.size === 0) root.classList.remove("panning");
 	};

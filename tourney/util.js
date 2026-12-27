@@ -268,9 +268,10 @@ export function openMatchesNow(k) {
 // Videos only play inside the page when it's served over http/https, not opened from a file
 export const canEmbedVideo = () => location.protocol === "http:" || location.protocol === "https:";
 
-export function youTubePlayer(ytId, title, autoplay = true) {
+// maxSeconds: stops the video there; 0 plays it all
+export function youTubePlayer(ytId, title, autoplay = true, maxSeconds = 0) {
 	const player = el("iframe");
-	player.src = `https://www.youtube.com/embed/${ytId}?rel=0${autoplay ? "&autoplay=1" : ""}`;
+	player.src = `https://www.youtube.com/embed/${ytId}?rel=0${autoplay ? "&autoplay=1" : ""}${maxSeconds ? `&end=${maxSeconds}` : ""}`;
 	player.title = title || "Video";
 	player.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
 	player.allowFullscreen = true;

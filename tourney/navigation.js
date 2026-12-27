@@ -204,11 +204,12 @@ export function createToolbar(root, app) {
 		seed: { id: "finish-btn", className: "success", label: "Seed", onClick: app.startTournament, disabled: tooFew },
 		share: { id: "share-btn", className: "purple", label: "Share", onClick: app.openShare, title: "Share this tier list and its tournament as a link" },
 		unlock: { id: "rerank-btn", className: "danger", label: "Unlock", onClick: app.unlock },
-		judge: { className: "secondary", label: (state) => `Judge (${state.judgeCount})`, onClick: app.openJudges, title: "Add or remove the judges who vote on each match" },
-		tiebreak: {
-			className: "secondary", label: "Tiebreak", onClick: app.openTiebreakPicker,
-			title: (state) => `Default tie-breaker: ${state.tiebreaker} — click to change (each match can still pick another)`,
+		deleteSelected: {
+			className: "danger", label: "Delete", onClick: app.deleteSelected, disabled: (state) => state.locked || !state.selectedCount,
+			title: (state) => (state.locked ? "Unlock the tier list to delete cards" : "Delete the selected cards"),
 		},
+		editSelected: { className: "purple", label: "Edit", onClick: app.editSelected, disabled: (state) => !state.selectedCount, title: "Change which list the selected cards are from" },
+		judge: { className: "secondary", label: (state) => `Judge (${state.judgeCount})`, onClick: app.openJudges, title: "Add or remove the judges who vote on each match" },
 		play: {
 			className: "success", label: "Play", onClick: app.playNext,
 			title: (state) => (state.canPlay ? "Open the next match to play" : "Every match has been decided"),
@@ -237,6 +238,14 @@ export function createToolbar(root, app) {
 		return bar;
 	}
 
+	// In select mode
+	function SelectingToolbar() {
+		const bar = el("section", "buttons");
+		bar.id = "toolbar";
+		bar.append(...[BUTTONS.deleteSelected, BUTTONS.editSelected].map(Button));
+		return bar;
+	}
+
 	function LockedToolbar() {
 		const bar = el("section");
 		bar.id = "locked-bar";
@@ -257,7 +266,8 @@ export function createToolbar(root, app) {
 	const TOOLBARS = {
 		rank: RankToolbar,
 		locked: LockedToolbar,
-		tourney: () => TourneyToolbar([BUTTONS.judge, BUTTONS.tiebreak], [BUTTONS.share, BUTTONS.play]),
+		selecting: SelectingToolbar,
+		tourney: () => TourneyToolbar([BUTTONS.judge], [BUTTONS.share, BUTTONS.play]),
 		champion: () => TourneyToolbar([], [BUTTONS.share]),
 	};
 
@@ -301,13 +311,24 @@ export function createSummaryRow(root, app) {
 	let updates = []; // refreshes each part on screen from the state
 	let zoomLabel = null;
 
-	/* ---------- Rank: Blur · Pan · tier counts · zoom ---------- */
+	/* ---------- Rank: Blur · Pan · Select · tier counts · zoom ---------- */
 	function BlurButton() {
 		const b = button("Blr", "small", app.toggleBlur);
 		updates.push(({ blurred }) => {
 			b.classList.toggle("open", blurred); // bold while on
 			b.title = blurred ? "Show the unranked cards" : "Blur the unranked cards";
 			b.setAttribute("aria-pressed", String(blurred));
+		});
+		return b;
+	}
+
+	function SelectButton() {
+		const b = button("Sel", "small", app.toggleSelecting);
+		updates.push(({ selecting }) => {
+			b.classList.toggle("open", selecting); // bold and green while on
+			b.classList.toggle("active", selecting);
+			b.title = selecting ? "Stop selecting" : "Select cards to edit or delete together";
+			b.setAttribute("aria-pressed", String(selecting));
 		});
 		return b;
 	}
@@ -328,17 +349,17 @@ export function createSummaryRow(root, app) {
 		return item;
 	}
 
-	// S 1 · A 2 · … · U 4 · Total 20 (U: unranked)
+	// S 1 · A 2 · … · U 4 · Total 20 (U: unranked). In select mode, only the selected cards: … · Selected 3
 	function TierSummary() {
 		const box = el("div");
 		box.id = "tier-summary";
 		box.setAttribute("aria-live", "polite");
-		const count = (selector) => document.querySelectorAll(`${selector} .card`).length;
-		updates.push(() => {
+		updates.push(({ selecting }) => {
+			const count = (selector) => document.querySelectorAll(`${selector} .card${selecting ? ".selected" : ""}`).length;
 			const items = [
 				...TIERS.map((tier) => Count(tier, "sum-tier", count(`.tier[data-tier="${tier}"]`))), // letter in a plain square
 				Count("U", "sum-tier", count("#pool")),
-				Count("Total", "sum-label", count("#rank-screen")),
+				Count(selecting ? "Selected" : "Total", "sum-label", count("#rank-screen")),
 			];
 			box.replaceChildren(...items.flatMap((item, i) => (i ? [el("span", "sum-sep", "·"), item] : [item])));
 		});
@@ -380,7 +401,7 @@ export function createSummaryRow(root, app) {
 		const row = el("div", "t-info");
 		row.id = "summary-row";
 		const left = el("div", "t-info-group");
-		left.append(...(canBlur ? [BlurButton()] : []), PanButton());
+		left.append(...(canBlur ? [BlurButton()] : []), PanButton(), SelectButton());
 		row.append(left, TierSummary(), ZoomControls("Fit the whole tier list on screen"));
 		return row;
 	}
@@ -476,7 +497,6 @@ async function packList(raw, title, tourney, judgeNames) {
 		// Every seed found among the cards? Then the tournament travels too (otherwise just the tier list)
 		if (!s.includes(-1)) {
 			const t = { s, k: tourney.knockout };
-			if (tourney.tiebreaker) t.tb = tourney.tiebreaker;
 			if (tourney.votes && Object.keys(tourney.votes).length) t.v = tourney.votes;
 			if (judgeNames.length) t.j = judgeNames; // the votes are shown under these
 			if (tourney.lastWinner != null) t.lw = tourney.lastWinner;
@@ -564,7 +584,6 @@ export async function unpackList(code) {
 		const seeds = tourneyData.s.map((i, n) => packed[i] && { ...packed[i], seed: n + 1 });
 		if (seeds.length && seeds.every(Boolean)) {
 			list.tournament = { seeds, knockout: { slots: tourneyData.k.slots, winners: tourneyData.k.winners || [], ...(tourneyData.k.third != null && { third: tourneyData.k.third }) } };
-			if (tourneyData.tb) list.tournament.tiebreaker = tourneyData.tb;
 			if (tourneyData.v) list.tournament.votes = tourneyData.v;
 			// Older links have the votes but not the judges: take the names from the votes
 			const voters = () => [...new Set(Object.values(tourneyData.v || {}).flatMap((vote) => Object.keys(vote.by || {})))];

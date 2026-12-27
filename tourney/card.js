@@ -13,7 +13,7 @@ import {
 
 const TITLE_CACHE_KEY = "tierlist-title-cache";
 const TITLE_CACHE = readJSON(TITLE_CACHE_KEY) || {};
-const PENDING_TITLES = {};
+const TITLE_LOOKUPS = {};
 
 // The name and subtitle on hover, but not while the card is blurred
 function updateTooltip(card) {
@@ -22,10 +22,11 @@ function updateTooltip(card) {
 	card.title = blurred ? "" : [name, subtitle || linkTitle].filter(Boolean).join("\n");
 }
 
-// The YouTube title of a link, for cards with no subtitle. Remembered once found
+// The YouTube title of a link, for cards with no subtitle. Remembered once found; one that isn't is looked up
+// again only when the page is reloaded
 function fetchTitle(url) {
 	if (TITLE_CACHE[url]) return Promise.resolve(TITLE_CACHE[url]);
-	if (PENDING_TITLES[url]) return PENDING_TITLES[url];
+	if (TITLE_LOOKUPS[url]) return TITLE_LOOKUPS[url];
 
 	async function fetchEmbedTitle(url) {
 		const OEMBED = [
@@ -46,7 +47,7 @@ function fetchTitle(url) {
 		return null;
 	}
 
-	PENDING_TITLES[url] = (async () => {
+	TITLE_LOOKUPS[url] = (async () => {
 		if(/(^|\.)(youtube\.com|youtu\.be|youtube-nocookie\.com)$/i.test(hostnameOf(url))) {
 			const title = await fetchEmbedTitle(url);
 			if (title) {
@@ -56,9 +57,9 @@ function fetchTitle(url) {
 			}
 		}
 		return null;
-	})().finally(() => delete PENDING_TITLES[url]);
+	})();
 
-	return PENDING_TITLES[url];
+	return TITLE_LOOKUPS[url];
 }
 
 // Makes the createCard() function: everything on a card, and what its buttons do.

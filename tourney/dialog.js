@@ -11,6 +11,7 @@ import {
 	openMatchesNow,
 	plural,
 	randomInt,
+	rankCards,
 	roundName,
 	showToast,
 	thirdPlaceMatch,
@@ -21,12 +22,12 @@ import { penalty, spin, dice } from "./tiebreak.js";
 
 const DEFAULT_TIEBREAKER = "penalty";
 const TIEBREAKERS = {
-	penalty: { label: "Penalty", run: penalty, desc: "Kicks revealed one by one — best of 5, then sudden death." },
-	wheel: { label: "Wheel", run: spin, desc: "A ring of names — the highlight races round and crawls to a stop." },
-	dice: { label: "Dice", run: dice, desc: "Both roll a d20; higher wins, a draw rolls again." },
+	penalty: { label: "Penalty", run: penalty },
+	wheel: { label: "Wheel", run: spin },
+	dice: { label: "Dice", run: dice },
 };
-const tiebreakerId = (tournament) => (TIEBREAKERS[tournament?.tiebreaker] ? tournament.tiebreaker : DEFAULT_TIEBREAKER);
-export const tiebreakerLabel = (tournament) => TIEBREAKERS[tiebreakerId(tournament)].label;
+
+const PLAY_LIMITS = [0, 10, 20, 30, 45, 60]; // seconds a video in the pop-up plays for; 0: no limit
 
 const VS_ART = `
 ██╗   ██╗███████╗
@@ -112,10 +113,22 @@ export function createDialogs(root, app) {
 		importLists.hidden = !others.length;
 		importOptions.replaceChildren(...others.map(([id, list]) => {
 			const n = app.listCards(list).length;
-			return make("label", { className: "import-option" + (n ? "" : " empty") },
-				make("input", { type: "checkbox", value: id, disabled: !n }),
-				el("span", "import-name", list.title),
-				el("span", "import-count", plural(n, "card"))
+			const ranked = Object.values(list.tiers || {}).flat().length;
+			const pick = make("input", { type: "checkbox", value: id, className: "import-pick", disabled: !n });
+			const keep = make("input", { type: "checkbox", className: "import-keep", disabled: !ranked });
+			// Keeping the rank means importing it; not importing it means there's no rank to keep
+			keep.addEventListener("change", () => { if (keep.checked) pick.checked = true; });
+			pick.addEventListener("change", () => { if (!pick.checked) keep.checked = false; });
+			return make("div", { className: "import-row" },
+				make("label", { className: "import-option" + (n ? "" : " empty") },
+					pick,
+					el("span", "import-name", list.title),
+					el("span", "import-count", plural(n, "card"))
+				),
+				make("label", {
+					className: "import-option" + (ranked ? "" : " empty"),
+					title: ranked ? "Put its cards in the same tiers here" : "No ranked cards in this list",
+				}, keep, "Keep rank")
 			);
 		}));
 	}
@@ -131,70 +144,126 @@ export function createDialogs(root, app) {
 		if (e.submitter?.value !== "add") return; // Cancel — keep the text for next time
 		const text = namesInput.value;
 		namesInput.value = "";
-		app.addCards(text, [...importOptions.querySelectorAll("input:checked")].map((box) => box.value));
+		app.addCards(text, [...importOptions.querySelectorAll(".import-row")]
+			.map((row) => ({ id: row.querySelector(".import-pick").value, picked: row.querySelector(".import-pick").checked, keepRank: row.querySelector(".import-keep").checked }))
+			.filter((list) => list.picked));
 	});
 
 	/* ---------- Edit card ---------- */
 	const editName = make("input", { required: true, autocomplete: "off", placeholder: "Required" });
 	const editSubtitle = make("input", { autocomplete: "off", placeholder: "Optional" });
 	const editLink = make("input", { autocomplete: "off", placeholder: "Optional" });
+	// The list the card says it's from: any name, with the known ones suggested
+	const editList = make("input", { id: "edit-list", autocomplete: "off" });
+	const listNames = make("datalist", { id: "list-names" });
+	editList.setAttribute("list", listNames.id);
+	const nameField = Field("Name", editName);
+	const subtitleField = Field("Subtitle", editSubtitle);
+	const linkField = Field("Link", editLink);
+	const editHeading = Heading("");
+	const editDelete = button("Delete", "danger", deleteCard);
+	// Save is the only submit button, so that's what Enter does
 	const editDialog = Dialog("edit-dialog", "",
-		Heading("Edit card"),
-		Field("Name", editName),
-		Field("Subtitle", editSubtitle),
-		Field("Link", editLink),
+		editHeading,
+		nameField,
+		subtitleField,
+		linkField,
+		Field("From list", editList),
+		listNames,
 		Buttons("",
-			closeButton("Delete", "delete", "danger", { formNoValidate: true }),
-			closeButton("Cancel", "cancel", "secondary", { formNoValidate: true }),
+			editDelete,
+			button("Cancel", "secondary", () => editDialog.close()),
 			closeButton("Save", "save", "purple")
 		)
 	);
-	let editingCard = null;
+	// What's being edited: { card, seed } for each card, seed being its copy once a tournament has started
+	let editing = [];
+	let listOnly = false; // the selected cards, from the toolbar: only the list they're from
+	let listBefore = ""; // what the list box started with
 
-	function openEditor(card) {
-		if (editDialog.open || app.getState().tournament) return; // already editing, or the list is finished (locked)
-		editingCard = card;
-		const { name, subtitle, link } = cardData(card);
+	// A tournament has copies of the cards: the same details, from the same tier
+	function isCopy(seed, card) {
+		const data = cardData(card);
+		const same = (key) => String(seed[key] || "") === String(data[key] || "");
+		return ["name", "subtitle", "link"].every(same)
+			&& String(seed.list || app.getState().title).toUpperCase() === data.list
+			&& seed.tier === (card.closest(".tier")?.dataset.tier || "U");
+	}
+
+	// Both work on the locked tier list too: only moving cards between tiers needs it unlocked
+	const openEditor = (card) => openEdit([card], false);
+	const openListEditor = (cards) => openEdit(cards, true);
+
+	function openEdit(cards, onlyList) {
+		if (editDialog.open || !cards.length) return;
+		listOnly = onlyList;
+		const { store, tournament, title } = app.getState();
+		const seeds = [...(tournament?.seeds || [])];
+		editing = cards.map((card) => {
+			const i = seeds.findIndex((seed) => isCopy(seed, card));
+			return { card, seed: i < 0 ? null : seeds.splice(i, 1)[0] }; // two the same: a copy each
+		});
+		const { name, subtitle, link, list } = cardData(cards[0]);
+		const sameList = cards.every((card) => card.dataset.list === list);
+
+		editHeading.textContent = cards.length > 1 ? `Edit ${cards.length} cards` : "Edit card";
+		nameField.hidden = subtitleField.hidden = linkField.hidden = listOnly;
+		editName.disabled = editLink.disabled = listOnly; // hidden, so not checked
+		editDelete.hidden = listOnly || !!tournament; // the toolbar has its own; the bracket needs every card
 		editName.value = name;
 		editSubtitle.value = subtitle || "";
 		editLink.value = link || "";
+		editList.value = listBefore = sameList ? list : "";
+		editList.placeholder = sameList ? title : "Different: leave empty to keep"; // cleared: this list
+		listNames.replaceChildren(...[...new Set([title, ...Object.values(store.lists).map((l) => l.title), ...rankCards().map((c) => c.dataset.list)])]
+			.map((value) => make("option", { value })));
 		checkEditLink();
 		editDialog.showModal();
-		editName.select();
+		(listOnly ? editList : editName).select();
 	}
 
 	function checkEditLink() {
 		const key = linkKey(editLink.value.trim());
-		const other = key ? [...document.querySelectorAll(".card")].find((c) => c !== editingCard && linkKey(c.dataset.link) === key) : null;
+		const other = key ? rankCards().find((c) => c !== editing[0].card && linkKey(c.dataset.link) === key) : null;
 		editLink.setCustomValidity(other ? `This link is already used by "${other.dataset.name}"` : "");
 	}
 	editLink.addEventListener("input", checkEditLink);
 
-	editDialog.querySelector("form").addEventListener("submit", (e) => {
-		const action = e.submitter?.value || "save";
-		const card = editingCard;
-		editingCard = null;
-		if (!card) return;
+	function deleteCard() {
+		editing[0].card.remove();
+		editDialog.close();
+		app.save();
+	}
 
-		if (action === "delete") {
-			card.remove();
-			app.save();
-			return;
-		}
-		if (action !== "save") return; // Cancel
+	// The selected ones, from the toolbar
+	async function deleteCards(cards) {
+		if (!(await askConfirm(`Delete ${plural(cards.length, "card")}?`, "Delete"))) return;
+		cards.forEach((card) => card.remove());
+		app.stopSelecting();
+		app.save();
+	}
 
-		const old = cardData(card);
+	// Only Save submits
+	editDialog.querySelector("form").addEventListener("submit", () => {
+		const { title } = app.getState();
+		const list = editList.value.replace(/\s+/g, " ").trim();
 		const typed = editLink.value.trim();
-		const link = typed && withHttps(typed);
 
-		card.replaceWith(app.createCard({
-			name: editName.value.trim() || old.name,
-			subtitle: editSubtitle.value.trim(),
-			link,
-			// Keep the fetched title if the link didn't change; otherwise look it up again
-			linkTitle: link === old.link ? old.linkTitle : "",
-			list: old.list, // stays in the same tier list
-		}));
+		editing.forEach(({ card, seed }) => {
+			const item = cardData(card);
+			if (editList.value !== listBefore) item.list = (list || title).toUpperCase();
+			if (!listOnly) {
+				item.name = editName.value.trim() || item.name;
+				item.subtitle = editSubtitle.value.trim();
+				const link = typed && withHttps(typed);
+				if (link !== item.link) item.linkTitle = ""; // looked up again
+				item.link = link;
+			}
+			card.replaceWith(app.createCard(item));
+			if (seed) Object.assign(seed, item);
+		});
+		if (listOnly) showToast(`Edited ${plural(editing.length, "card")}`);
+		app.stopSelecting();
 		app.save();
 	});
 
@@ -281,7 +350,7 @@ export function createDialogs(root, app) {
 	const judgeName = make("input", { placeholder: "Judge name", autocomplete: "off", maxLength: 40 });
 	const judgesDialog = Dialog("judges-dialog", "",
 		Heading("Judges"),
-		make("label", { className: "judges-global" }, judgesGlobalBox, el("span", null, "Global")),
+		make("label", { className: "check-row" }, judgesGlobalBox, el("span", null, "Global")),
 		judgesList,
 		make("div", { className: "judge-add" }, judgeName, button("Add judge", "", addJudge))
 	);
@@ -336,60 +405,115 @@ export function createDialogs(root, app) {
 	closeOnClickOutside(judgesDialog);
 	judgesDialog.addEventListener("close", () => { if (app.getState().tournament) app.renderPage(); });
 
-	/* ---------- Default tie-breaker ---------- */
-	const tiebreakOptions = make("div", { id: "tb-options" });
-	const tiebreakDialog = Dialog("tiebreak-dialog", "",
-		Heading("Default tie-breaker"),
-		Note("Used when the judges tie or you can't decide. Each match can still pick a different one."),
-		tiebreakOptions
-	);
-	closeOnClickOutside(tiebreakDialog);
+	/* ---------- Tie-breakers: for a match, and for a card given two ranks ---------- */
+	let tiebreakRun = 0; // bumped to cancel a tie-breaker that's still playing
+	const lock = (dialog, on) => dialog.querySelectorAll("button, select").forEach((b) => (b.disabled = on));
 
-	function renderTiebreakOptions() {
-		const { tournament } = app.getState();
-		const current = tiebreakerId(tournament);
-		tiebreakOptions.replaceChildren(...Object.entries(TIEBREAKERS).map(([id, t]) => {
-			const option = button("", "tb-option" + (id === current ? " active" : ""), () => {
-				tournament.tiebreaker = id;
-				app.save();
-				app.renderPage();
-				renderTiebreakOptions(); // stays open, showing the new choice
-				tiebreakOptions.querySelector(".active").focus();
-			}, id === current ? "Current default" : `Use ${t.label} by default`);
-			option.append(el("span", "tb-option-label", t.label), el("span", "tb-option-desc", t.desc));
-			return option;
-		}));
+	// The one type of tie-breaker used everywhere: changing it in any dropdown changes it for all of them
+	const tiebreaker = () => {
+		const id = app.getState().store?.settings?.tiebreaker; // no store yet while the page loads
+		return TIEBREAKERS[id] ? id : DEFAULT_TIEBREAKER;
+	};
+
+	// The type dropdown and [ TIE BREAK ]
+	function TiebreakRow(run) {
+		const select = el("select", "tb-select");
+		select.title = "Tie-breaker (used everywhere)";
+		select.setAttribute("aria-label", "Tie-breaker");
+		select.append(...Object.entries(TIEBREAKERS).map(([value, t]) => make("option", { value }, t.label)));
+		select.value = tiebreaker();
+		select.addEventListener("change", () => app.setTiebreaker(select.value));
+		const row = el("div", "spin-row");
+		row.append(select, button("TIE BREAK", "spin", run, "Break the tie — fair 50/50"));
+		return row;
 	}
 
-	function openTiebreakPicker() {
-		if (!app.getState().tournament) return;
-		renderTiebreakOptions();
-		tiebreakDialog.showModal();
+	const clearTiebreak = (body) => body.querySelector(".tb-overlay")?.remove();
+
+	// Plays the tie-breaker between pair.a and pair.b in an overlay over the pop-up's body, so the pop-up
+	// doesn't change size. onResult gets the winner and the method; the result stays up until Back.
+	function runTiebreak({ dialog, body, pair, nameOf, resultText, onResult }) {
+		const method = tiebreaker();
+		lock(dialog, true); // no clicks while it plays out
+		const runId = ++tiebreakRun;
+		const alive = () => runId === tiebreakRun && dialog.open; // closing the pop-up cancels it
+		clearTiebreak(body); // running again replaces it
+		const overlay = body.appendChild(el("div", "tb-overlay"));
+		const area = overlay.appendChild(el("div", "wheel-area"));
+		TIEBREAKERS[method].run(area, pair, nameOf, (winner) => {
+			if (!alive()) return;
+			const again = el("div", "buttons tb-after");
+			again.append(
+				button("Back", "secondary", () => overlay.remove(), "Hide the tie-breaker"),
+				button("Again", "spin", () => runTiebreak({ dialog, body, pair, nameOf, resultText, onResult }), "Run the tie-breaker again — the new result replaces this one")
+			);
+			area.append(el("p", "wheel-result", `${TIEBREAKERS[method].label}: ${resultText(winner)}`), again);
+			lock(dialog, false);
+			onResult(winner, method);
+		}, alive);
 	}
+
+	/* ---------- Max playback: how long videos play in the pop-up ---------- */
+	// One setting, for every list. Its dropdown is on the match pop-up, and on the video pop-up everywhere else
+	const playLimit = () => {
+		const seconds = app.getState().store.settings.maxPlay;
+		return PLAY_LIMITS.includes(seconds) ? seconds : 0;
+	};
+
+	function PlayLimit(onChange) {
+		const select = make("select", {},
+			...PLAY_LIMITS.map((seconds) => make("option", { value: seconds }, seconds ? `${seconds} seconds` : "No limit"))
+		);
+		select.addEventListener("change", () => {
+			app.setPlayLimit(Number(select.value));
+			onChange?.();
+		});
+		return make("label", { className: "play-limit" }, "Max playback", select);
+	}
+
+	const showPlayLimit = (label) => (label.querySelector("select").value = playLimit());
 
 	/* ---------- Video, and ranking a card while it plays ---------- */
 	const videoTitle = Heading("");
 	const videoFrame = make("div", { id: "video-frame" });
 	const rankPicker = make("div", { className: "rank-picker", hidden: true });
+	const rankTie = TiebreakRow(breakRankTie);
+	const videoLimit = PlayLimit(playVideo); // starts again, with the new limit
+	const videoBody = make("div", { className: "match-body" },
+		videoTitle,
+		videoFrame,
+		videoLimit,
+		rankPicker,
+		rankTie
+	);
 	const rankNext = button("Next", "success", rankRandom);
 	rankNext.hidden = true;
 	const videoDialog = Dialog("video-dialog", "video-modal",
-		videoTitle,
-		videoFrame,
-		rankPicker,
+		videoBody,
 		Buttons("match-close", closeButton("Close", "close", "secondary"), rankNext)
 	);
 	let rankCard = null; // the card showing
+	let ranks = []; // the tiers picked for it: one, or two for the tie-breaker to choose between
 
-	function showVideo(content, title) {
-		videoFrame.replaceChildren(content);
+	let video = null; // what's showing: { ytId, title }, or { card } when there's no video that plays here
+
+	function playVideo() {
+		const { ytId, title, card } = video;
+		videoFrame.replaceChildren(card ? Placeholder(card.dataset) : youTubePlayer(ytId, title, true, playLimit()));
+	}
+
+	function showVideo(newVideo, title) {
+		video = newVideo;
+		videoLimit.hidden = matchDialog.open; // opened from a match: that pop-up has it
+		showPlayLimit(videoLimit);
+		playVideo();
 		videoTitle.textContent = title || "";
 		if (!videoDialog.open) videoDialog.showModal();
 	}
 
 	function openVideo(ytId, title) {
 		endRanking();
-		showVideo(youTubePlayer(ytId, title), title);
+		showVideo({ ytId, title }, title);
 	}
 
 	// Instead of the video: ▶ opens the link in a new tab, or an image search when there's no link
@@ -406,32 +530,63 @@ export function createDialogs(root, app) {
 
 	function openRankView(card) {
 		rankCard = card;
-		const { name, link } = card.dataset;
-		const ytId = getYouTubeId(link);
+		ranks = [card.closest(".tier")?.dataset.tier].filter(Boolean);
+		clearTiebreak(videoBody);
+		rankTie.hidden = false;
 		rankPicker.hidden = false;
 		rankNext.hidden = false;
 		renderRankPicker();
-		showVideo(ytId && canEmbedVideo() ? youTubePlayer(ytId, name) : Placeholder(card.dataset), name);
+		const { name, link } = card.dataset;
+		const ytId = getYouTubeId(link);
+		showVideo(ytId && canEmbedVideo() ? { ytId, title: name } : { card }, name);
 	}
-
-	const rankedTier = () => rankCard.closest(".tier")?.dataset.tier;
 
 	function renderRankPicker() {
-		const current = rankedTier();
+		const tied = ranks.length === 2;
 		rankPicker.replaceChildren(
-			...[...TIERS].reverse().map((t) => // low to high, left to right
-				button(t, `rank-opt tier-${t}` + (t === current ? " picked" : ""), () => rankAs(t), t === current ? "Click again to unrank" : `Put ${rankCard.dataset.name} in ${t}`)
-			)
+			...[...TIERS].reverse().map((t) => { // low to high, left to right
+				const picked = ranks.includes(t);
+				const b = button(t, `rank-opt tier-${t}` + (picked ? " picked" : ""), () => rankAs(t),
+					picked ? `Click again to take ${t} off` : ranks.length ? `Tie-break between ${ranks[0]} and ${t}` : `Put ${rankCard.dataset.name} in ${t}`);
+				b.setAttribute("aria-pressed", String(picked));
+				b.disabled = tied && !picked; // two at most
+				return b;
+			})
 		);
+		// Always laid out, so the pop-up doesn't change size when a second rank is picked
+		rankTie.classList.toggle("reserved", !tied);
+		rankTie.querySelector("select").value = tiebreaker();
 		const left = otherUnranked().length;
-		rankNext.disabled = !left;
-		rankNext.title = left ? "Rank another unranked card, picked at random" : "No unranked cards left";
+		rankNext.disabled = !left || tied;
+		rankNext.title = tied ? "Break the tie first, or take one of the ranks off" : left ? "Rank another unranked card, picked at random" : "No unranked cards left";
 	}
 
+	// Picks a tier, or takes it off again. The card goes in the first one picked (none: back to Unranked);
+	// with a second, it stays there until the tie-breaker chooses
 	function rankAs(t) {
 		if (!rankCard) return;
-		app.moveToTier(rankCard, t === rankedTier() ? null : t); // the picked one again: back to Unranked
+		setRanks(ranks.includes(t) ? ranks.filter((r) => r !== t) : [...ranks, t]);
+	}
+
+	function setRanks(tiers) {
+		const before = rankCard.closest(".tier")?.dataset.tier;
+		ranks = tiers;
+		if (ranks[0] !== before) app.moveToTier(rankCard, ranks[0]);
 		renderRankPicker();
+	}
+
+	function breakRankTie() {
+		if (ranks.length !== 2) return;
+		const [a, b] = ranks;
+		const nameOf = (tier) => `${tier} tier`;
+		runTiebreak({
+			dialog: videoDialog,
+			body: videoBody,
+			pair: { a, b },
+			nameOf,
+			resultText: (tier) => `${rankCard.dataset.name} goes in ${tier}!`,
+			onResult: (tier) => setRanks([tier]),
+		});
 	}
 
 	// The unranked cards Next can pick from: all but the one showing
@@ -441,6 +596,9 @@ export function createDialogs(root, app) {
 
 	function endRanking() {
 		rankCard = null;
+		ranks = [];
+		clearTiebreak(videoBody);
+		rankTie.hidden = true;
 		rankPicker.hidden = true;
 		rankPicker.replaceChildren();
 		rankNext.hidden = true;
@@ -454,6 +612,8 @@ export function createDialogs(root, app) {
 
 	videoDialog.addEventListener("close", () => {
 		videoFrame.replaceChildren();
+		tiebreakRun++;
+		lock(videoDialog, false);
 		endRanking();
 	});
 
@@ -463,10 +623,12 @@ export function createDialogs(root, app) {
 	const sideB = el("div", "vs-side");
 	const vsArt = el("pre", "vs-art", VS_ART);
 	vsArt.setAttribute("aria-label", "versus");
+	const matchLimit = PlayLimit();
 	const judgeVotes = make("div", { id: "vs-judges" });
 	const matchBody = make("div", { className: "match-body" },
 		matchTitle,
 		make("div", { className: "versus" }, sideA, vsArt, sideB),
+		matchLimit,
 		judgeVotes
 	);
 	const matchNextBtn = button("Next", "success", playNext);
@@ -475,9 +637,7 @@ export function createDialogs(root, app) {
 		Buttons("match-close", closeButton("Close", "close", "secondary"), matchNextBtn)
 	);
 	let currentMatch = null; // { r, m } showing in the pop-up
-	let tiebreakRun = 0; // bumped to cancel a tie-breaker that's still playing
 
-	const lockMatch = (on) => matchDialog.querySelectorAll("button, select").forEach((b) => (b.disabled = on));
 	const isCurrent = (x) => currentMatch && x.r === currentMatch.r && x.m === currentMatch.m;
 
 	function openMatch(r, m, opts = {}) {
@@ -517,6 +677,7 @@ export function createDialogs(root, app) {
 		};
 
 		currentMatch = { r, m };
+		showPlayLimit(matchLimit);
 		// Next — or Finish on the last match of the tournament (the Final: the third-place play-off always comes
 		// first). Finish is greyed out until the Final has a winner, then it closes the pop-up.
 		matchNextBtn.textContent = isFinal ? "Finish" : "Next";
@@ -531,7 +692,8 @@ export function createDialogs(root, app) {
 	function renderJudgeVotes(r, m, match) {
 		const { tournament, judges } = app.getState();
 		judgeVotes.replaceChildren();
-		matchBody.querySelector(".tb-overlay")?.remove(); // fresh match view
+		clearTiebreak(matchBody); // fresh match view
+		matchDialog.style.setProperty("--judges", judges.length); // room for their rows (see the CSS)
 
 		const key = `${r}:${m}`;
 		tournament.votes ||= {};
@@ -543,41 +705,25 @@ export function createDialogs(root, app) {
 		const tb = v.tiebreak ?? (v.wheel != null ? { seed: v.wheel, method: "wheel" } : null);
 		const decidedBy = tb && tb.seed === match.winner ? TIEBREAKERS[tb.method] : null;
 
-		// Run a tie-breaker; its result becomes the match winner. It stays on screen until the pop-up closes.
-		const runTiebreak = (method) => {
-			lockMatch(true); // no clicks while it plays out
-			const runId = ++tiebreakRun;
-			const alive = () => runId === tiebreakRun && matchDialog.open; // closing the pop-up cancels it
-			// Plays in an overlay over the match, so the pop-up doesn't change size (running again replaces it)
-			matchBody.querySelector(".tb-overlay")?.remove();
-			const overlay = matchBody.appendChild(el("div", "tb-overlay"));
-			const area = overlay.appendChild(el("div", "wheel-area"));
-			TIEBREAKERS[method].run(area, match, nameOf, (seed) => {
-				if (!alive()) return;
-				area.appendChild(el("p", "wheel-result", `${TIEBREAKERS[method].label}: ${nameOf(seed)} goes through!`));
-				// Result stays up; Back to match shows the updated cards (✓ Winner) and lets you run it again
-				const again = el("div", "buttons tb-after");
-				again.append(
-					button("Back", "secondary", () => overlay.remove(), "Hide the tie-breaker"),
-					button("Again", "spin", () => runTiebreak(method), "Run the same tie-breaker again — the new result replaces this one")
-				);
-				area.appendChild(again);
+		// Its result becomes the match winner
+		const breakTie = () => runTiebreak({
+			dialog: matchDialog,
+			body: matchBody,
+			pair: match,
+			nameOf,
+			resultText: (seed) => `${nameOf(seed)} goes through!`,
+			onResult: (seed, method) => {
 				v.tiebreak = { seed, method };
 				delete v.wheel;
 				tournament.votes[key] = v;
 				app.setMatchWinner(r, m, seed);
-				lockMatch(false);
 				openMatch(r, m, { keepPanel: true }); // update the two cards (✓ Winner), keep the tie-breaker showing
-			}, alive);
-		};
+			},
+		});
 
-		// Pick a method (starts on the tournament's default — change it for just this match) and run it
 		const tiebreakRow = (prefix) => {
-			const row = el("div", "spin-row");
-			if (prefix) row.appendChild(el("span", "hint", prefix));
-			const select = tiebreakSelect(tournament);
-			const go = button("TIE BREAK", "spin", () => runTiebreak(select.value), "Break the tie — fair 50/50");
-			row.append(select, go);
+			const row = TiebreakRow(breakTie);
+			if (prefix) row.prepend(el("span", "hint", prefix));
 			return row;
 		};
 
@@ -630,18 +776,6 @@ export function createDialogs(root, app) {
 		}
 	}
 
-	function tiebreakSelect(tournament) {
-		const select = el("select", "tb-select");
-		select.title = "Tie-breaker";
-		for (const [id, t] of Object.entries(TIEBREAKERS)) {
-			const option = el("option", null, t.label);
-			option.value = id;
-			select.appendChild(option);
-		}
-		select.value = tiebreakerId(tournament);
-		return select;
-	}
-
 	function pickNext() {
 		const list = openMatchesNow(app.getState().tournament.knockout);
 		const i = list.findIndex(isCurrent);
@@ -659,7 +793,7 @@ export function createDialogs(root, app) {
 	matchDialog.addEventListener("close", () => {
 		currentMatch = null;
 		tiebreakRun++;
-		lockMatch(false);
+		lock(matchDialog, false);
 		app.matchClosed();
 	});
 
@@ -667,9 +801,10 @@ export function createDialogs(root, app) {
 		askConfirm,
 		openAdd,
 		openEditor,
+		openListEditor,
+		deleteCards,
 		openShare,
 		openJudges,
-		openTiebreakPicker,
 		openVideo,
 		openRankView,
 		rankRandom,

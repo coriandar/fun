@@ -27,9 +27,10 @@ import {
 } from "./navigation.js";
 import { createViewport } from "./viewport.js";
 import { createRankScreen } from "./rank.js";
+import { createSelection } from "./select.js";
 import { createTournament, createTournamentScreen, upgradeTournament } from "./tournament.js";
 import { cardMaker } from "./card.js";
-import { createDialogs, tiebreakerLabel } from "./dialog.js";
+import { createDialogs } from "./dialog.js";
 
 const STORAGE_KEY = "tierlist-state";
 const LISTS_KEY = "tierlist-lists";
@@ -68,7 +69,7 @@ const createCard = cardMaker({
 });
 
 const dialogs = createDialogs(document.getElementById("dialogs-root"), {
-	getState: () => ({ store, tournament, judges, judgesGlobal }),
+	getState: () => ({ store, tournament, judges, judgesGlobal, title: listName }),
 	save,
 	renderPage,
 	listCards,
@@ -78,9 +79,14 @@ const dialogs = createDialogs(document.getElementById("dialogs-root"), {
 	shareRows: () => shareRows(listName),
 	makeShareLink: (raw) => makeShareLink(raw, listName, tournament, judges),
 	setJudgesGlobal,
+	setTiebreaker,
+	setPlayLimit,
+	stopSelecting: () => selection.stop(),
 	setMatchWinner,
 	matchClosed,
 });
+
+const selection = createSelection(rankScreen.element, { onChange: renderBars });
 
 const header = createHeader(document.getElementById("header-root"), {
 	getState: headerState,
@@ -98,14 +104,15 @@ const toolbar = createToolbar(document.getElementById("toolbar-root"), {
 	openAdd: dialogs.openAdd,
 	openShare: dialogs.openShare,
 	openJudges: dialogs.openJudges,
-	openTiebreakPicker: dialogs.openTiebreakPicker,
 	startTournament,
 	unlock: rerank,
 	playNext: dialogs.playNext,
+	editSelected: () => dialogs.openListEditor(selection.cards()),
+	deleteSelected: () => dialogs.deleteCards(selection.cards()),
 });
 
 const tournamentScreen = createTournamentScreen(viewport, {
-	getState: () => ({ tournament, page: currentPage(), seeding: showSeeding, autoplay: autoplayChampion && !dialogs.isMatchOpen() }),
+	getState: () => ({ tournament, page: currentPage(), seeding: showSeeding, matchOpen: dialogs.isMatchOpen(), autoplay: autoplayChampion }),
 	createCard,
 	openMatch: dialogs.openMatch,
 });
@@ -115,6 +122,7 @@ const summaryRow = createSummaryRow(document.getElementById("summary-root"), {
 	getZoom: viewport.getZoom,
 	togglePan: () => setPan(!rankScreen.isPanning()),
 	toggleBlur: () => setBlur(!store.settings.blurPool),
+	toggleSelecting: () => selection.toggle(),
 	toggleSeeding,
 	zoom: viewport.zoom,
 	fit: viewport.fit,
@@ -142,16 +150,18 @@ function headerState() {
 
 // What the summary row shows
 function summaryState() {
-	return { page: currentPage(), panning: rankScreen.isPanning(), blurred: !!store.settings.blurPool, seeding: showSeeding, teamCount: tournament?.seeds.length };
+	return { page: currentPage(), panning: rankScreen.isPanning(), blurred: !!store.settings.blurPool, selecting: selection.isOn(), seeding: showSeeding, teamCount: tournament?.seeds.length };
 }
 
 // What the toolbar shows
 function toolbarState() {
+	const page = currentPage();
 	return {
-		page: currentPage(),
+		page: selection.isOn() ? "selecting" : page, // select mode has a toolbar of its own
+		selectedCount: selection.cards().length,
+		locked: page === "locked",
 		cardCount: rankCards().length,
 		judgeCount: judges.length,
-		tiebreaker: tiebreakerLabel(tournament),
 		canPlay: !!tournament && openMatchesNow(tournament.knockout).length > 0,
 	};
 }
@@ -188,6 +198,7 @@ load();
 openSharedLink();
 
 function renderList(list) {
+	selection.stop();
 	document.querySelectorAll(".card").forEach((c) => c.remove());
 	setTitle(list.title, true); // types itself out
 	(list.pool || []).forEach((entry) => pool.appendChild(createCard(toItem(entry))));
@@ -213,10 +224,16 @@ function renderBars() {
 
 // Draws the page: the bars, and the screen in the viewport
 function renderPage() {
+	if (tournament && !tierView) selection.stop(); // off the rank screen
 	document.body.classList.toggle("finished", !!tournament);
 	document.body.classList.toggle("show-tiers", !!tournament && tierView);
 	renderBars();
-	(tournament && !tierView ? tournamentScreen : rankScreen).render();
+	if (tournament && !tierView) {
+		tournamentScreen.render();
+	} else {
+		tournamentScreen.clear();
+		rankScreen.render();
+	}
 	if (!dialogs.isMatchOpen()) autoplayChampion = false; // only right after the champion is crowned, once the pop-up is closed
 }
 
@@ -385,9 +402,21 @@ function setJudgesGlobal(on) {
 	save();
 }
 
-// Champion crowned while the pop-up was open: start their video now that it's closed
+// The type of tie-breaker, shared by every list
+function setTiebreaker(id) {
+	store.settings.tiebreaker = id;
+	save();
+}
+
+// How many seconds a video plays for in the pop-up (0: no limit), shared by every list
+function setPlayLimit(seconds) {
+	store.settings.maxPlay = seconds;
+	save();
+}
+
+// Champion crowned while the pop-up was open: add their video now that it's closed
 function matchClosed() {
-	if (autoplayChampion && tournament) renderPage();
+	if (tournament && (autoplayChampion || currentPage() === "champion")) renderPage();
 }
 
 function renameList(text) {
@@ -425,8 +454,8 @@ function showPage(page) {
 	window.scrollTo({ top: 0 });
 }
 
-// From the Add pop-up: pasted rows and share links, and the ids of the lists to import
-async function addCards(input, listIds) {
+// From the Add pop-up: pasted rows and share links, and the lists to import: { id, keepRank }
+async function addCards(input, imports) {
 	const before = rankCards();
 	const usedLinks = new Set(before.map((card) => linkKey(card.dataset.link)));
 	const claimed = new Set();
@@ -448,15 +477,15 @@ async function addCards(input, listIds) {
 		return card;
 	};
 
-	// Into Unranked, unless its link is already here
-	const addUnranked = (item) => {
+	// Into Unranked (or a tier), unless its link is already here
+	const addNew = (item, zone = pool) => {
 		const key = linkKey(item.link);
 		if (key && usedLinks.has(key)) {
 			skipped++;
 			return false;
 		}
 		usedLinks.add(key);
-		pool.appendChild(createCard(item));
+		zone.appendChild(createCard(item));
 		return true;
 	};
 
@@ -470,10 +499,17 @@ async function addCards(input, listIds) {
 		zone.insertBefore(existing || createCard(item), zone.children[item.order - 1] ?? null);
 	};
 
-	const importList = (list) =>
-		listCards(list).forEach((item) => {
-			if (addUnranked({ ...item, list: item.list || String(list.title || DEFAULT_TITLE) })) imported++;
-		});
+	// tagged: its cards keep the name of the list they're from (otherwise they become this list's own).
+	// keepRank: they go in the tiers they had there, after the cards already in them
+	const importList = (list, { tagged = false, keepRank = false } = {}) => {
+		const add = (zone) => (entry) => {
+			const item = toItem(entry);
+			const from = tagged ? item.list || String(list.title || DEFAULT_TITLE) : undefined;
+			if (addNew({ ...item, list: from }, zone)) imported++;
+		};
+		(list.pool || []).forEach(add(pool));
+		Object.entries(list.tiers || {}).forEach(([tier, entries]) => entries.forEach(add((keepRank && rankScreen.zone(tier)) || pool)));
+	};
 
 	const shareCodes = [];
 	const text = input
@@ -485,9 +521,9 @@ async function addCards(input, listIds) {
 		})
 		.join("\n");
 	const rows = parseInput(text);
-	rows.filter((row) => !row.rank).forEach(addUnranked);
+	rows.filter((row) => !row.rank).forEach((row) => addNew(row));
 	rows.filter((row) => row.rank).sort((a, b) => (a.order || Infinity) - (b.order || Infinity)).forEach(addRanked);
-	listIds.forEach((id) => { if (store.lists[id]) importList(store.lists[id]); });
+	imports.forEach(({ id, keepRank }) => { if (store.lists[id]) importList(store.lists[id], { tagged: true, keepRank }); });
 
 	for (const code of shareCodes) {
 		try {
