@@ -1,7 +1,7 @@
 // JSON formatter: paste JSON on the left, get it formatted on the right
 (() => {
 	const { h, TextBox, SavedText, Option, addTool } = window.app;
-	const { findLanguage, findTokens, painter, CodeBox } = window.parser;
+	const { findLanguage, LineBox } = window.parser;
 	const { ZoomControl, onZoom } = window.zoom;
 	const { onWrap } = window.settings;
 	const LANGUAGE = findLanguage("JSON");
@@ -97,9 +97,9 @@
 	// One workspace: a pair of boxes with their own saved text
 	function Json(number) {
 		const input = TextBox("Input", { className: "resizable", spellcheck: false, onInput: update });
-		const output = TextBox("Output", { spellcheck: false, onInput: updateInput, onScroll: () => codeBox.followScroll() });
-		const colours = h("div"); // the output's text in colour
-		const codeBox = CodeBox(output, colours);
+		const output = TextBox("Output", { spellcheck: false, onInput: updateInput });
+		const inputBox = LineBox(input);
+		const outputBox = LineBox(output);
 		const status = h("p", { className: "status", role: "status" });
 
 		function showStatus(message, isError = false) {
@@ -107,23 +107,11 @@
 			status.classList.toggle("error", isError);
 		}
 
-		function outputChanged() {
-			const text = output.value;
-			const lines = text.split("\n");
-			const paint = painter(text, findTokens(text, LANGUAGE), true);
-			const painted = document.createDocumentFragment();
-			let start = 0; // where the line starts in the text
-			for (const line of lines) {
-				painted.append(h("div", null, paint(start, start + line.length), "\n"));
-				start += line.length + 1;
-			}
-			colours.replaceChildren(painted);
-			codeBox.setLineCount(lines.length);
-			codeBox.followScroll();
-		}
+		const outputChanged = () => outputBox.show(LANGUAGE, true);
 
 		function update() {
 			const text = input.value.trim();
+			inputBox.show();
 			output.value = "";
 			showStatus("");
 			if (text) {
@@ -157,6 +145,7 @@
 			outputChanged();
 			try {
 				input.value = text && unformatJson(text); // set from code, so it doesn't trigger update()
+				inputBox.show();
 				removeOutputSpaces();
 			} catch (error) {
 				showStatus(error.message, true);
@@ -194,15 +183,12 @@
 
 		restore();
 		restylers.push(restyle);
-		onZoom((ratio) => { // keeps the same text at the top
-			input.scrollTop *= ratio;
-			for (const box of [input, output]) box.scrollLeft *= ratio;
-			codeBox.keepPlace();
-		});
-		onWrap(codeBox.keepPlace);
-		new ResizeObserver(codeBox.followScroll).observe(output); // hidden boxes can lose their scroll, so line up again when shown
+		for (const box of [inputBox, outputBox]) { // keeps the same text at the top
+			onZoom(box.reshaped);
+			onWrap(() => box.reshaped());
+		}
 		return h("section", { className: "tool" },
-			h("div", { className: "panes" }, input, codeBox.element),
+			h("div", { className: "panes" }, inputBox.element, outputBox.element),
 			h("footer", { className: "tool-foot" }, status, ZoomControl())
 		);
 	}

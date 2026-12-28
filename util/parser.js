@@ -282,5 +282,37 @@
 		};
 	}
 
-	window.parser = { findLanguage, findCodeLanguage, detectLanguage, findTokens, painter, Backdrop, CodeBox };
+	// A CodeBox that fills in its own lines and keeps up with scrolling and resizing. After the text changes, call show();
+	// after its shape changes, reshaped(), with how many times bigger the text is than before
+	function LineBox(textarea) {
+		const colours = h("div");
+		const codeBox = CodeBox(textarea, colours);
+
+		// Without a language the text has no colours. showSpaces draws tabs and spaces
+		function show(language, showSpaces) {
+			const text = textarea.value;
+			const lines = text.split("\n");
+			const paint = painter(text, language ? findTokens(text, language) : [], showSpaces);
+			const painted = document.createDocumentFragment();
+			let start = 0; // where the line starts in the text
+			for (const line of lines) {
+				painted.append(h("div", null, paint(start, start + line.length), "\n"));
+				start += line.length + 1;
+			}
+			colours.replaceChildren(painted);
+			codeBox.setLineCount(lines.length);
+			codeBox.followScroll();
+		}
+
+		function reshaped(ratio = 1) {
+			textarea.scrollLeft *= ratio;
+			codeBox.keepPlace();
+		}
+
+		textarea.addEventListener("scroll", codeBox.followScroll);
+		new ResizeObserver(codeBox.followScroll).observe(textarea); // hidden boxes can lose their scroll, so line up again when shown
+		return { element: codeBox.element, followScroll: codeBox.followScroll, show, reshaped };
+	}
+
+	window.parser = { findLanguage, findCodeLanguage, detectLanguage, findTokens, painter, CodeBox, LineBox };
 })();

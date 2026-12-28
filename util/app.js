@@ -4,12 +4,12 @@
 	// The order of the menu: move the names around to change it.
 	// The first tool is the one that opens at the start, and the first theme is the default
 	const MENU = {
-		tools: ["compare", "json", "markdown"],
+		tools: ["compare", "json", "markdown", "text", "links"],
 		themes: ["rosepine", "matcha", "tokyonight", "solarized", "purple"],
 	};
 
 	// Loaded in this order, as some need the ones before them. To add a tool, add its file here and its id to MENU
-	const FILES = ["theme.js", "settings.js", "parser.js", "zoom.js", "json.js", "compare.js", "markdown.js", "menu.js", "vim.js"];
+	const FILES = ["theme.js", "settings.js", "parser.js", "zoom.js", "json.js", "compare.js", "markdown.js", "text.js", "links.js", "menu.js", "vim.js"];
 	const WORKSPACES = 9;
 	const STORAGE_KEY = "workspace";
 
@@ -121,7 +121,8 @@
 	// Each tool adds itself with addTool({ id, name, render, hasContent, options })
 	// where render(number) returns the tool's element for that workspace
 	// and hasContent(number) says whether it has anything in it.
-	// options are the tool's own buttons, made with Option()
+	// options are the tool's own buttons, made with Option(), or elements of its own.
+	// onShow(number), if it has one, runs when one of its workspaces is opened
 	const tools = [];
 	const addTool = (tool) => tools.push(tool);
 
@@ -156,6 +157,7 @@
 		function render() {
 			const tool = currentTool();
 			main.replaceChildren(viewOf(tool));
+			tool.onShow?.(workspace);
 			menu.show(tool, workspace);
 		}
 

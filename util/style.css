@@ -203,15 +203,42 @@ main {
 }
 
 .workspaces,
-.options {
+.options > div {
 	display: flex;
 	gap: 4px;
 }
 
+/* Every tool's buttons in the same place, so the workspaces never move */
+.options {
+	display: grid;
+}
+
+.options > div {
+	grid-area: 1 / 1;
+}
+
+.options > div:not(.current) {
+	visibility: hidden;
+}
+
 /* Looks disabled, but a click still opens it */
 .workspaces .empty,
-.options button[aria-pressed="false"] {
+.options > div > button:is([aria-pressed="false"], :disabled) {
 	opacity: 0.35;
+}
+
+.options button:disabled {
+	pointer-events: none;
+}
+
+/* Text's list, under its OPT button. The page stays clear, to see the result change */
+.options-list {
+	inset: 56px 16px auto auto;
+}
+
+.options-list::backdrop {
+	background: none;
+	backdrop-filter: none;
 }
 
 /* ---------- Buttons ---------- */
@@ -297,17 +324,29 @@ textarea {
 	overflow-wrap: anywhere;
 }
 
+/* Tables and boxes in the Text tool only line up when their lines stay whole */
+.wrap textarea.no-wrap,
+.wrap .code:has(.no-wrap) pre {
+	white-space: pre;
+	overflow-wrap: normal;
+}
+
 textarea::placeholder {
 	color: var(--dim);
 }
 
-/* JSON's input and Markdown's. Drag the corner to resize; the other box takes the space that's left */
-textarea.resizable {
-	flex: none;
+/* The box to type or paste in. Drag the corner to resize; the other box takes the space that's left */
+.code textarea.resizable {
+	display: block;
+	position: relative; /* so the coloured copy behind it is the same size, even while it's being dragged */
 	width: calc((100vw - 44px) / 3); /* a third, after the page padding and the gap */
 	min-width: 160px;
-	max-width: calc(100vw - 204px); /* leaves 160px for the other box */
+	max-width: calc(100vw - 280px); /* leaves 160px for the other box, and room for line numbers */
 	resize: horizontal;
+}
+
+:is(.text-box, .code):has(.resizable) {
+	flex: none;
 }
 
 /* ---------- Highlighted box: see-through textarea over a coloured copy of its text ---------- */
@@ -332,6 +371,8 @@ textarea.resizable {
 	color: transparent;
 	caret-color: var(--fg);
 	background: transparent;
+	border-color: transparent; /* .text-box draws the border, around the line numbers too */
+	outline: none;
 }
 
 .code textarea::selection {
@@ -373,14 +414,8 @@ textarea.resizable {
 .added mark { background: color-mix(in srgb, var(--added) 35%, transparent); }
 
 /* ---------- Markdown: its box starts at half the width, with the formatted text beside it ---------- */
-.markdown textarea.resizable {
-	display: block;
-	position: relative; /* so the coloured copy behind it is the same size, even while it's being dragged */
+.markdown .code textarea.resizable {
 	width: calc((100vw - 44px) / 2);
-}
-
-.markdown .code {
-	flex: none;
 }
 
 .preview {
@@ -501,6 +536,12 @@ textarea.resizable {
 
 .preview th { background: color-mix(in srgb, var(--fg) 10%, transparent); }
 
+/* Link: opened links fade, to see where you're up to */
+.links:empty::before { content: "Links"; }
+.links ol { padding-left: 4ch; }
+.links li { margin-bottom: 0.4em; }
+.links a:visited { color: var(--dim); }
+
 /* Bottom row: vim mode on the left (vim.js), message in the centre, zoom at the far right (zoom.js) */
 .tool-foot {
 	display: grid;
@@ -590,16 +631,22 @@ textarea.resizable {
 	outline-offset: -1px;
 }
 
-/* A .code box with its line numbers, and in Compare its minimap */
+/* A .code box with its line numbers, and in Compare its minimap, all inside one border */
 .text-box {
 	display: flex;
-	gap: 4px;
+	background: var(--panel);
+	border: 1px solid var(--line);
+}
+
+.text-box:has(textarea:focus-visible) {
+	outline: 2px solid var(--fg);
+	outline-offset: 2px;
 }
 
 .line-numbers {
 	position: relative;
 	flex: none;
-	width: calc(var(--digits) * 1ch);
+	width: calc(var(--digits) * 1ch + 12px); /* 12px on the left, like the padding of the boxes */
 	overflow: hidden;
 	text-align: right;
 	white-space: pre;
@@ -675,7 +722,7 @@ html:not(.show-map) .minimap {
 	}
 
 	.workspaces,
-	.options {
+	.options > div {
 		gap: 2px;
 	}
 
@@ -684,12 +731,16 @@ html:not(.show-map) .minimap {
 		grid-template-columns: 80px minmax(0, 1fr) auto;
 	}
 
-	.toolbar button {
+	:is(.workspaces, .options > div) > button {
 		padding: 6px;
 	}
 
 	/* Stacked, so it resizes up and down instead */
-	textarea.resizable {
+	.code:has(.resizable) {
+		flex: 1;
+	}
+
+	.code textarea.resizable {
 		height: 35vh;
 		min-width: 100%;
 		max-width: 100%;
@@ -711,4 +762,6 @@ html:not(.show-map) .minimap {
 		top: 16px;
 		right: 16px;
 	}
+
+	.options > div { justify-content: end; }
 }

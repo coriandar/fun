@@ -37,8 +37,9 @@
 		const names = tools.map(({ name }) => h("span", null, name));
 		const button = h("button", { type: "button", className: "menu-button", title: "Choose a tool", popoverTargetElement: list }, names);
 		const workspaceButtons = Array.from({ length: workspaces }, (_, i) => WorkspaceButton(i + 1, onWorkspace));
-		const options = h("div", { className: "options" });
-		const toolbar = h("div", { className: "toolbar" }, h("div", { className: "workspaces" }, workspaceButtons), options);
+		// Every tool's own buttons, also on top of each other, so the workspace buttons stay in the same place
+		const options = tools.map((tool) => h("div", null, (tool.options ?? []).map((option) => (option instanceof Node ? option : OptionButton(option)))));
+		const toolbar = h("div", { className: "toolbar" }, h("div", { className: "workspaces" }, workspaceButtons), h("div", { className: "options" }, options));
 
 		function ToolLink({ id, name }, isCurrent) {
 			return h("a", { href: `#${id}`, onClick: () => list.hidePopover(), ...(isCurrent && { "aria-current": "page" }) }, name);
@@ -47,7 +48,7 @@
 		function show(tool, workspace) {
 			names.forEach((name, i) => name.classList.toggle("current", tools[i] === tool));
 			links.replaceChildren(...tools.map((other) => ToolLink(other, other === tool)));
-			options.replaceChildren(...(tool.options ?? []).map(OptionButton));
+			options.forEach((group, i) => group.classList.toggle("current", tools[i] === tool));
 			showWorkspaces(tool, workspace);
 		}
 

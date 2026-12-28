@@ -3,7 +3,7 @@
 // The preview is built from elements, never innerHTML, so pasted text can't run anything
 (() => {
 	const { h, TextBox, SavedText, addTool } = window.app;
-	const { findLanguage, findCodeLanguage, findTokens, painter, Backdrop } = window.parser;
+	const { findLanguage, findCodeLanguage, findTokens, painter, LineBox } = window.parser;
 	const { ZoomControl, onZoom } = window.zoom;
 	const { onWrap } = window.settings;
 	const LANGUAGE = findLanguage("Markdown");
@@ -463,16 +463,13 @@
 	/* ---------- Components: data in, elements out ---------- */
 	// One workspace: a box to write in and its preview, with their own saved text
 	function Markdown(number) {
-		const input = TextBox("Markdown", { className: "resizable", onInput: update, onScroll: () => { lineUp(); follow(input, preview); } });
-		const colours = h("div"); // the same text in colour, behind the box
-		const { element: backdrop, lineUp } = Backdrop(input, colours);
+		const input = TextBox("Markdown", { className: "resizable", onInput: update, onScroll: () => follow(input, preview) });
+		const inputBox = LineBox(input);
 		const preview = h("div", { className: "preview", role: "region", "aria-label": "Preview", tabIndex: 0, onClick: openHeading, onScroll: () => follow(preview, input) });
 		const settled = new Map(); // box or preview → where code last left its scroll, to tell that from the user scrolling
 
 		function show() {
-			const text = input.value;
-			colours.replaceChildren(painter(text, findTokens(text, LANGUAGE))(0, text.length));
-			lineUp();
+			inputBox.show(LANGUAGE);
 			preview.replaceChildren(...formatMarkdown(input.value));
 			settle(preview); // a shorter preview can scroll by itself, which shouldn't move the box while typing
 		}
@@ -491,11 +488,11 @@
 			const range = moved.scrollHeight - moved.clientHeight;
 			if (range > 0) other.scrollTop = (moved.scrollTop / range) * (other.scrollHeight - other.clientHeight);
 			settle(other);
-			lineUp();
+			inputBox.followScroll();
 		}
 
 		function resized() {
-			lineUp();
+			inputBox.followScroll();
 			settle(input);
 			settle(preview);
 		}
@@ -521,7 +518,7 @@
 			show();
 		}
 		onZoom((ratio) => { // keeps the same text at the top
-			input.scrollTop *= ratio;
+			inputBox.reshaped(ratio);
 			preview.scrollTop *= ratio;
 			resized();
 		});
@@ -532,10 +529,11 @@
 		});
 		new ResizeObserver(resized).observe(input); // also when it's shown again, as hidden boxes can lose their scroll
 		return h("section", { className: "tool markdown" },
-			h("div", { className: "panes" }, h("div", { className: "code" }, backdrop, input), preview),
+			h("div", { className: "panes" }, inputBox.element, preview),
 			h("footer", { className: "tool-foot" }, ZoomControl())
 		);
 	}
 
+	window.markdown = { splitRow, tableColumns };
 	addTool({ id: "markdown", name: "Markdown", render: Markdown, hasContent });
 })();
