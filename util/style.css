@@ -1,11 +1,35 @@
 :root {
+	--fg: #e0def4;
+	--dim: #908caa;
+	--line: color-mix(in srgb, var(--fg) 45%, transparent);
+	--bg: #191724;
+	--panel: #1f1d2e;
+	--red: #eb6f92;
+	--accent: #c4a7e7;
+	--syntax-key: #9ccfd8;
+	--syntax-keyword: #c4a7e7;
+	--syntax-string: #f6c177;
+	--syntax-number: #ebbcba;
+	--syntax-literal: #eb6f92;
+	--syntax-type: #9ccfd8;
+	--syntax-call: #ebbcba;
+	--syntax-comment: var(--dim);
+	--removed: var(--red); /* Compare's minimap */
+	--added: #9ccfd8;
+	--text-size: 0.85rem; /* in the boxes */
+	--zoom: 1; /* set in zoom.js */
+	--tab-size: 4; /* set in json.js */
+	color-scheme: dark;
+}
+
+/* ---------- Themes: chosen in the menu. The names are listed in app.js; the colours above are rosepine ---------- */
+[data-theme="purple"] {
 	--fg: #c4b5fd;
 	--dim: #8b7fc0;
-	--line: rgba(196, 181, 253, 0.45);
 	--bg: #07060b;
 	--panel: #0e0b17;
 	--red: #ff8a8a;
-	--purple: #a78bfa;
+	--accent: #a78bfa;
 	--syntax-key: #83a2ff;
 	--syntax-keyword: #83a2ff;
 	--syntax-string: #7fe0b0;
@@ -13,11 +37,58 @@
 	--syntax-literal: #fa82b0;
 	--syntax-type: #74cdec;
 	--syntax-call: #f2d67c;
-	--syntax-comment: var(--dim);
-	--removed: #ff8a8a; /* Compare's minimap */
-	--added: #7fe0b0;
-	--text-size: 0.85rem; /* in the boxes */
-	color-scheme: dark;
+	--added: var(--syntax-string);
+}
+
+[data-theme="matcha"] {
+	--fg: #d8e2c4;
+	--dim: #8fa07c;
+	--bg: #12170f;
+	--panel: #1a2116;
+	--red: #e58a7b;
+	--accent: #a3c76d;
+	--syntax-key: #a8cf8e;
+	--syntax-keyword: #a8cf8e;
+	--syntax-string: #cfd98a;
+	--syntax-number: #e3b27c;
+	--syntax-literal: #e59a86;
+	--syntax-type: #8fc7b0;
+	--syntax-call: #e6d79a;
+	--added: #a3c76d;
+}
+
+[data-theme="tokyonight"] {
+	--fg: #c0caf5;
+	--dim: #737aa2;
+	--bg: #16161e;
+	--panel: #1a1b26;
+	--red: #f7768e;
+	--accent: #bb9af7;
+	--syntax-key: #73daca;
+	--syntax-keyword: #bb9af7;
+	--syntax-string: #9ece6a;
+	--syntax-number: #ff9e64;
+	--syntax-literal: #ff9e64;
+	--syntax-type: #2ac3de;
+	--syntax-call: #7aa2f7;
+	--added: var(--syntax-string);
+}
+
+[data-theme="solarized"] {
+	--fg: #eee8d5;
+	--dim: #839496;
+	--bg: #002b36;
+	--panel: #002b36;
+	--red: #dc322f;
+	--accent: #b58900;
+	--syntax-key: #268bd2;
+	--syntax-keyword: #859900;
+	--syntax-string: #2aa198;
+	--syntax-number: #d33682;
+	--syntax-literal: #cb4b16;
+	--syntax-type: #b58900;
+	--syntax-call: #268bd2;
+	--added: #859900;
 }
 
 * {
@@ -48,6 +119,19 @@ main {
 	left: 16px;
 }
 
+/* All the tool names in the same place, so its size never changes */
+.menu-button {
+	display: grid;
+}
+
+.menu-button span {
+	grid-area: 1 / 1;
+}
+
+.menu-button span:not(.current) {
+	visibility: hidden;
+}
+
 .menu-list {
 	inset: 56px auto auto 16px; /* just under the button */
 	min-width: 200px;
@@ -65,21 +149,48 @@ main {
 	backdrop-filter: blur(1.5px);
 }
 
-.menu-list a {
+.menu-list :is(a, button) {
 	display: block;
+	width: 100%;
 	padding: 8px 12px;
 	color: var(--dim);
+	text-align: left;
 	text-decoration: none;
+	text-transform: none;
+	letter-spacing: normal;
+	background: transparent;
 	border: 1px solid transparent;
 }
 
-.menu-list a:hover {
+.menu-list :is(a, button):hover {
 	color: var(--fg);
+	background: transparent;
 }
 
-.menu-list a[aria-current] {
+.menu-list :is([aria-current], [aria-pressed="true"]) {
 	color: var(--fg);
-	border-color: var(--purple);
+	border-color: var(--accent);
+}
+
+/* Themes and settings, below the tools with a line between each */
+.menu-list > div + div {
+	margin-top: 8px;
+	padding-top: 8px;
+	border-top: 1px solid var(--line);
+}
+
+.menu-list p {
+	margin: 0;
+	padding: 4px 12px;
+	font-size: 0.85rem;
+	color: var(--dim);
+}
+
+/* The name on the left, On or Off on the right */
+.menu-list .setting {
+	display: flex;
+	justify-content: space-between;
+	gap: 16px;
 }
 
 /* Workspaces 1 to 9, a small gap, then the tool's own buttons: top right, level with the menu button */
@@ -145,16 +256,33 @@ button {
 	min-height: 0;
 }
 
-textarea {
+/* Takes whatever space the rest of the row leaves */
+textarea,
+.text-box,
+.code,
+.preview {
 	flex: 1;
 	min-width: 0;
 	min-height: 0;
-	padding: 12px;
+}
+
+/* Text that has to line up: a textarea, the coloured copy behind it and its line numbers */
+textarea,
+.code pre,
+.line-numbers {
 	font: inherit;
-	font-size: calc(var(--text-size) * var(--zoom, 1));
+	font-size: calc(var(--text-size) * var(--zoom));
 	line-height: 1.5;
-	tab-size: var(--tab-size, 4); /* set in json.js */
-	white-space: pre; /* long lines scroll sideways instead of wrapping */
+	tab-size: var(--tab-size);
+}
+
+textarea,
+.code pre {
+	padding: 12px;
+}
+
+textarea {
+	white-space: pre; /* long lines scroll sideways, unless word wrap is on */
 	overflow: auto;
 	color: var(--fg);
 	background: var(--panel);
@@ -163,14 +291,18 @@ textarea {
 	resize: none;
 }
 
+/* Word wrap, switched in settings.js. The coloured copy has to wrap exactly like its box */
+.wrap :is(textarea, .code pre) {
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
 textarea::placeholder {
 	color: var(--dim);
 }
 
-/* JSON's input. Drag the corner to resize; the other box takes the space that's left */
+/* JSON's input and Markdown's. Drag the corner to resize; the other box takes the space that's left */
 textarea.resizable {
-	white-space: pre-wrap; /* unformatted JSON is one long line, so this one wraps */
-	overflow-wrap: anywhere;
 	flex: none;
 	width: calc((100vw - 44px) / 3); /* a third, after the page padding and the gap */
 	min-width: 160px;
@@ -181,22 +313,13 @@ textarea.resizable {
 /* ---------- Highlighted box: see-through textarea over a coloured copy of its text ---------- */
 .code {
 	position: relative;
-	flex: 1;
-	min-width: 0;
-	min-height: 0;
 }
 
-/* Everything that affects text position must match the textarea */
 .code pre {
 	position: absolute;
 	inset: 0;
 	margin: 0;
-	padding: 12px;
 	overflow: hidden;
-	font: inherit;
-	font-size: calc(var(--text-size) * var(--zoom, 1));
-	line-height: 1.5;
-	tab-size: var(--tab-size, 4); /* set in json.js */
 	background: var(--panel);
 	border: 1px solid transparent;
 }
@@ -213,7 +336,7 @@ textarea.resizable {
 
 .code textarea::selection {
 	color: transparent;
-	background: rgba(167, 139, 250, 0.35);
+	background: color-mix(in srgb, var(--accent) 35%, transparent);
 }
 
 .syntax-key { color: var(--syntax-key); }
@@ -235,15 +358,148 @@ textarea.resizable {
 	min-width: 100%;
 }
 
+.wrap .diff {
+	width: auto;
+}
+
 .diff mark {
 	color: inherit;
 	background: transparent;
 }
 
-.removed { background: rgba(255, 138, 138, 0.15); }
-.removed mark { background: rgba(255, 138, 138, 0.4); }
-.added { background: rgba(127, 224, 176, 0.12); }
-.added mark { background: rgba(127, 224, 176, 0.35); }
+.removed { background: color-mix(in srgb, var(--removed) 15%, transparent); }
+.removed mark { background: color-mix(in srgb, var(--removed) 40%, transparent); }
+.added { background: color-mix(in srgb, var(--added) 12%, transparent); }
+.added mark { background: color-mix(in srgb, var(--added) 35%, transparent); }
+
+/* ---------- Markdown: its box starts at half the width, with the formatted text beside it ---------- */
+.markdown textarea.resizable {
+	display: block;
+	position: relative; /* so the coloured copy behind it is the same size, even while it's being dragged */
+	width: calc((100vw - 44px) / 2);
+}
+
+.markdown .code {
+	flex: none;
+}
+
+.preview {
+	padding: 12px 16px;
+	overflow: auto;
+	font-size: calc(var(--text-size) * var(--zoom));
+	line-height: 1.6;
+	tab-size: var(--tab-size);
+	overflow-wrap: anywhere;
+	background: var(--panel);
+	border: 1px solid var(--line);
+}
+
+.preview:empty::before {
+	content: "Preview";
+	color: var(--dim);
+}
+
+.preview > :first-child { margin-top: 0; }
+.preview > :last-child { margin-bottom: 0; }
+
+.preview :is(p, ul, ol, pre, blockquote, .table) {
+	margin: 0 0 1em;
+}
+
+.preview li :is(ul, ol) { margin-bottom: 0; }
+.preview :is(ul, ol) { padding-left: 2.5em; }
+.preview .task { list-style: none; }
+
+.preview .task input {
+	width: 1em;
+	height: 1em;
+	margin: 0 0.6em 0 -1.6em;
+	vertical-align: -0.1em;
+	appearance: none; /* the browser's own is always grey here, as it can't be clicked */
+	border: 1px solid var(--syntax-number);
+}
+
+.preview .task input:checked {
+	background: var(--syntax-number);
+	box-shadow: inset 0 0 0 2px var(--panel);
+}
+
+.preview :is(h1, h2, h3, h4, h5, h6) {
+	margin: 1.5em 0 0.6em;
+	font-size: 1em;
+	line-height: 1.3;
+}
+
+.preview h1 { font-size: 1.9em; }
+.preview h2 { font-size: 1.5em; }
+.preview h3 { font-size: 1.2em; }
+
+.preview :is(h1, h2) {
+	padding-bottom: 0.25em;
+	border-bottom: 1px solid var(--line);
+}
+
+/* The same colours as in the writing box, which come from the kinds in parser.js */
+.preview :is(h1, h2, h3, h4, h5, h6, th) { color: var(--syntax-keyword); }
+.preview em { color: var(--syntax-call); }
+.preview :is(strong, strong em) { color: var(--syntax-literal); }
+.preview :is(h1, h2, h3, h4, h5, h6, th) :is(strong, em) { color: inherit; }
+.preview a, .preview a :is(strong, em) { color: var(--syntax-key); }
+.preview del { color: var(--dim); }
+.preview li::marker { color: var(--syntax-number); }
+.preview img { max-width: 100%; }
+
+.preview hr {
+	margin: 1.5em 0;
+	border: 0;
+	border-top: 1px solid var(--line);
+}
+
+.preview blockquote {
+	padding-left: 1em;
+	color: var(--dim);
+	border-left: 3px solid var(--accent);
+}
+
+.preview blockquote > :last-child { margin-bottom: 0; }
+
+.preview code {
+	padding: 0.1em 0.35em;
+	font: inherit;
+	color: var(--syntax-string);
+	background: color-mix(in srgb, var(--fg) 14%, transparent);
+}
+
+.preview pre {
+	padding: 12px;
+	overflow: auto; /* long lines scroll sideways instead of wrapping */
+	overflow-wrap: normal;
+	font: inherit;
+	line-height: 1.5;
+	background: var(--bg);
+	border: 1px solid var(--line);
+}
+
+.preview pre code {
+	padding: 0;
+	color: var(--fg);
+	background: none;
+}
+
+/* Wide tables scroll sideways */
+.preview .table { overflow-x: auto; }
+
+.preview table {
+	border-collapse: collapse;
+	overflow-wrap: normal;
+}
+
+.preview :is(th, td) {
+	padding: 6px 12px;
+	border: 1px solid var(--line);
+}
+
+.preview th { background: color-mix(in srgb, var(--fg) 10%, transparent); }
 
 /* Bottom row: vim mode on the left (vim.js), message in the centre, zoom at the far right (zoom.js) */
 .tool-foot {
@@ -329,7 +585,7 @@ textarea.resizable {
 	position: absolute;
 	left: 0;
 	width: 100%;
-	background: rgba(196, 181, 253, 0.18);
+	background: color-mix(in srgb, var(--fg) 18%, transparent);
 	outline: 1px solid var(--line);
 	outline-offset: -1px;
 }
@@ -337,20 +593,14 @@ textarea.resizable {
 /* A .code box with its line numbers, and in Compare its minimap */
 .text-box {
 	display: flex;
-	flex: 1;
 	gap: 4px;
-	min-width: 0;
-	min-height: 0;
 }
 
-/* Text size and line height must match the textarea */
 .line-numbers {
 	position: relative;
 	flex: none;
 	width: calc(var(--digits) * 1ch);
 	overflow: hidden;
-	font-size: calc(var(--text-size) * var(--zoom, 1));
-	line-height: 1.5;
 	text-align: right;
 	white-space: pre;
 	color: var(--dim);
@@ -358,8 +608,7 @@ textarea.resizable {
 }
 
 .line-numbers div {
-	position: absolute;
-	top: 13px; /* the textarea's padding and border */
+	position: absolute; /* the top is set in parser.js */
 	right: 0;
 }
 
@@ -389,13 +638,14 @@ html:not(.show-map) .minimap {
 	left: 0;
 	right: 0;
 	min-height: 4px;
-	background: rgba(196, 181, 253, 0.15);
+	background: color-mix(in srgb, var(--fg) 15%, transparent);
 	border: 1px solid var(--line);
 }
 
-/* Visible tabs and spaces: backgrounds, so the text keeps its exact width. One mark per tab or space */
+/* Visible tabs and spaces: backgrounds, so the text keeps its exact width. The tab's arrow is a mask, to take the theme's colour. One mark per tab or space */
 .white-tab {
-	background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' preserveAspectRatio='xMinYMid'%3E%3Cpath d='M2 8h10M9 5l3 3-3 3' fill='none' stroke='%238b7fc0' stroke-opacity='.5'/%3E%3C/svg%3E") 0 0 / calc(var(--tab-size, 4) * 1ch) 100%;
+	background: var(--dim);
+	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' preserveAspectRatio='xMinYMid'%3E%3Cpath d='M2 8h10M9 5l3 3-3 3' fill='none' stroke='%23000' stroke-opacity='.5'/%3E%3C/svg%3E") 0 0 / calc(var(--tab-size) * 1ch) 100%;
 }
 
 .white-space {

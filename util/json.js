@@ -1,83 +1,36 @@
 // JSON formatter: paste JSON on the left, get it formatted on the right
 (() => {
-	const { LANGUAGES, findTokens, painter, LineNumbers } = window.parser;
+	const { h, TextBox, SavedText, Option, addTool } = window.app;
+	const { findLanguage, findTokens, painter, CodeBox } = window.parser;
 	const { ZoomControl, onZoom } = window.zoom;
-	const LANGUAGE = LANGUAGES.find(({ name }) => name === "JSON");
-	const STORAGE_KEY = "json"; // each workspace adds its number, e.g. json-1
+	const { onWrap } = window.settings;
+	const LANGUAGE = findLanguage("JSON");
 	const INDENT = "\t";
 	const COMPACT_WIDTH = 100; // style 2: the longest object or array, in characters, that goes on one line
 	const TOKENS = /"[^"\\\n]*(?:\\.[^"\\\n]*)*"|[{}[\],:]|[^\s{}[\],:"]+/g; // strings, punctuation, then numbers and words
 
-	/* ---------- Options: menu.js shows these as buttons after 1 to 9. Remembered after the tab is closed ---------- */
-	let tabSize = readOption("tab-size") === "2" ? 2 : 4; // how many spaces wide tabs look; the text keeps its tabs
-	let compact = readOption("style") === "2"; // small objects and arrays on one line
+	const { load, store, hasContent } = SavedText("json", ["input", "output"]);
+
+	/* ---------- Options ---------- */
 	const restylers = []; // reformats each workspace that's been opened
-	const isCompact = () => compact;
-	const showTabSize = () => document.documentElement.style.setProperty("--tab-size", tabSize);
 
-	function readOption(key) {
-		try {
-			return localStorage.getItem(key);
-		} catch {
-			return null;
-		}
-	}
-
-	function saveOption(key, value) {
-		try {
-			localStorage.setItem(key, value);
-		} catch {
-			// Storage is full or blocked: it just won't be remembered
-		}
-	}
-
-	const tabOption = {
+	// How wide tabs look; the text keeps its tabs
+	const tabOption = Option({
 		label: "Tab",
-		title: () => `Tabs look ${tabSize} spaces wide. Click to switch`,
-		isChanged: () => tabSize !== 4,
-		toggle() {
-			tabSize = tabSize === 4 ? 2 : 4;
-			showTabSize();
-			saveOption("tab-size", tabSize);
-		},
-	};
+		key: "tab-size",
+		values: ["4", "2"],
+		titles: ["Tabs look 4 spaces wide. Click to switch", "Tabs look 2 spaces wide. Click to switch"],
+		onChange: (isNarrow) => document.documentElement.style.setProperty("--tab-size", isNarrow ? 2 : 4),
+	});
 
-	const formatOption = {
+	const formatOption = Option({
 		label: "FMT",
-		title: () => (compact ? "Format 2: small objects and arrays on one line" : "Format 1: every item on its own line"),
-		isChanged: isCompact,
-		toggle() {
-			compact = !compact;
-			restylers.forEach((restyle) => restyle());
-			saveOption("style", compact ? 2 : 1);
-		},
-	};
-
-	showTabSize();
-
-	/* ---------- Saved text, for this tab only: { input, output } per workspace ---------- */
-	const filled = new Map(); // workspace number → whether it has text; right even when the text is too big to store
-	const storageKey = (number) => `${STORAGE_KEY}-${number}`;
-	const hasText = (saved) => Boolean(saved && (saved.input.trim() || saved.output.trim()));
-	const hasContent = (number) => filled.get(number) ?? hasText(load(number));
-
-	function load(number) {
-		try {
-			return JSON.parse(sessionStorage.getItem(storageKey(number)));
-		} catch {
-			return null;
-		}
-	}
-
-	function store(number, text) {
-		filled.set(number, hasText(text));
-		try {
-			sessionStorage.removeItem(storageKey(number)); // if the new text is too big to store, don't bring back older text
-			sessionStorage.setItem(storageKey(number), JSON.stringify(text));
-		} catch {
-			// Too big or storage is blocked: everything still works, it just won't survive a refresh
-		}
-	}
+		key: "style",
+		values: ["1", "2"],
+		titles: ["Format 1: every item on its own line", "Format 2: small objects and arrays on one line"],
+		onChange: () => restylers.forEach((restyle) => restyle()),
+	});
+	const isCompact = formatOption.isChanged;
 
 	/* ---------- Logic ---------- */
 	// Only the spacing changes. JSON.parse just checks the text, because writing its result back out
@@ -141,46 +94,12 @@
 	}
 
 	/* ---------- Components: data in, elements out ---------- */
-	// Same shape as React.createElement(tag, props, ...children)
-	function h(tag, props, ...children) {
-		const node = document.createElement(tag);
-		for (const [key, value] of Object.entries(props || {})) {
-			if (key.startsWith("on")) node.addEventListener(key.slice(2).toLowerCase(), value);
-			else if (key in node) node[key] = value;
-			else node.setAttribute(key, value);
-		}
-		node.append(...children.flat());
-		return node;
-	}
-
-	function editKeys(e) {
-		insertTab(e);
-		selectLineToCut(e);
-	}
-
-	// Ctrl+X with nothing selected cuts the whole line: this selects it, then the browser does the cutting
-	function selectLineToCut(e) {
-		if (e.key.toLowerCase() !== "x" || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return;
-		const { value, selectionStart, selectionEnd } = e.target;
-		if (selectionStart !== selectionEnd) return;
-		const start = value.slice(0, selectionStart).lastIndexOf("\n") + 1;
-		const lineBreak = value.indexOf("\n", selectionStart);
-		e.target.setSelectionRange(start, lineBreak < 0 ? value.length : lineBreak + 1);
-	}
-
-	// Tab types a tab instead of leaving the box; Shift+Tab still leaves it
-	function insertTab(e) {
-		if (e.key !== "Tab" || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return;
-		e.preventDefault();
-		document.execCommand("insertText", false, "\t"); // counts as typing, so undo and the input event still work
-	}
-
 	// One workspace: a pair of boxes with their own saved text
 	function Json(number) {
-		const input = h("textarea", { className: "resizable", placeholder: "Input", "aria-label": "Input", spellcheck: false, onInput: update, onKeyDown: editKeys });
-		const output = h("textarea", { placeholder: "Output", "aria-label": "Output", spellcheck: false, wrap: "off", onInput: updateInput, onKeyDown: editKeys, onScroll: followScroll });
-		const colours = h("div"); // the output's text in colour, shown behind it because a textarea can't colour its own
-		const lineNumbers = LineNumbers(); // of the output
+		const input = TextBox("Input", { className: "resizable", spellcheck: false, onInput: update });
+		const output = TextBox("Output", { spellcheck: false, onInput: updateInput, onScroll: () => codeBox.followScroll() });
+		const colours = h("div"); // the output's text in colour
+		const codeBox = CodeBox(output, colours);
 		const status = h("p", { className: "status", role: "status" });
 
 		function showStatus(message, isError = false) {
@@ -188,16 +107,19 @@
 			status.classList.toggle("error", isError);
 		}
 
-		function followScroll() {
-			colours.style.transform = `translate(${-output.scrollLeft}px, ${-output.scrollTop}px)`;
-			lineNumbers.setScroll(output.scrollTop);
-		}
-
 		function outputChanged() {
 			const text = output.value;
-			colours.replaceChildren(painter(text, findTokens(text, LANGUAGE), true)(0, text.length));
-			lineNumbers.setCount(text.split("\n").length);
-			followScroll();
+			const lines = text.split("\n");
+			const paint = painter(text, findTokens(text, LANGUAGE), true);
+			const painted = document.createDocumentFragment();
+			let start = 0; // where the line starts in the text
+			for (const line of lines) {
+				painted.append(h("div", null, paint(start, start + line.length), "\n"));
+				start += line.length + 1;
+			}
+			colours.replaceChildren(painted);
+			codeBox.setLineCount(lines.length);
+			codeBox.followScroll();
 		}
 
 		function update() {
@@ -273,24 +195,17 @@
 		restore();
 		restylers.push(restyle);
 		onZoom((ratio) => { // keeps the same text at the top
-			for (const box of [input, output]) {
-				box.scrollTop *= ratio;
-				box.scrollLeft *= ratio;
-			}
-			followScroll();
+			input.scrollTop *= ratio;
+			for (const box of [input, output]) box.scrollLeft *= ratio;
+			codeBox.keepPlace();
 		});
-		new ResizeObserver(followScroll).observe(output); // hidden boxes can lose their scroll, so line up again when shown
+		onWrap(codeBox.keepPlace);
+		new ResizeObserver(codeBox.followScroll).observe(output); // hidden boxes can lose their scroll, so line up again when shown
 		return h("section", { className: "tool" },
-			h("div", { className: "panes" },
-				input,
-				h("div", { className: "text-box" },
-					lineNumbers.element,
-					h("div", { className: "code" }, h("pre", { "aria-hidden": "true" }, colours), output)
-				)
-			),
+			h("div", { className: "panes" }, input, codeBox.element),
 			h("footer", { className: "tool-foot" }, status, ZoomControl())
 		);
 	}
 
-	(window.devTools ??= []).push({ id: "json", name: "JSON", render: Json, hasContent, options: [tabOption, formatOption] });
+	addTool({ id: "json", name: "JSON", render: Json, hasContent, options: [tabOption, formatOption] });
 })();

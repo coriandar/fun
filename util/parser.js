@@ -1,6 +1,7 @@
-// Syntax highlighting for JSON, SQL, C# and TypeScript, and line numbers, shared by the tools through window.parser.
-// Load it before them. The colours are in styles.css, as --syntax-key and so on
+// Syntax highlighting for JSON, SQL, C#, TypeScript and Markdown, and the box that shows it, shared by the tools through window.parser.
+// The colours are in style.css, as --syntax-key and so on
 (() => {
+	const { h } = window.app;
 	const HIGHLIGHT_LIMIT = 200_000; // characters; longer text gets no colours so typing doesn't lag
 
 	/* ---------- Languages ---------- */
@@ -8,7 +9,7 @@
 	const LITERALS = words("true false null undefined NULL");
 
 	// pattern: named groups say what each token is; anything unmatched, or matched as "plain", gets no colour.
-	// hints: text typical of the language. The language with the most hints wins
+	// hints: text typical of the language. The language with the most hints wins, unless one is sure
 	const LANGUAGES = [
 		{
 			name: "JSON",
@@ -64,13 +65,40 @@
 				throw try type typeof unique unknown var void while with yield
 			`),
 		},
+		{
+			name: "Markdown",
+			// Bold, italic and crossed out are only found within a line, so a stray * can't colour the lines after it
+			pattern: new RegExp([
+				/(?<fence>^(?:[ \t>]|[-*+][ \t]|\d{1,9}[.)][ \t])*(?<ticks>`{3,}(?![^\n]*`)|~{3,})[ \t]*(?<codeName>[^\s{]*)[^\n]*)(?<code>(?:\n(?![ \t>]*\k<ticks>[`~]*[ \t]*$)[^\n]*)*)(?<fenceEnd>\n[^\n]*)?/, // a whole code block
+				/(?<comment><!--[\s\S]*?(?:-->|$(?![\s\S])))/,
+				/(?<heading>^[ \t>]*#{1,6}(?=[ \t]|$)[^\n]*|^ {0,3}=+[ \t]*$)/,
+				/(?<rule>^ {0,3}(?:-(?:[ \t]*-)*|\*(?:[ \t]*\*){2,}|_(?:[ \t]*_){2,})[ \t]*$|^[ \t]*\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$)/, // --- and the line under a table's header
+				/(?<quote>^[ \t]*>[ \t>]*)/,
+				/(?<bullet>(?<=^[ \t>]*)(?:[-*+]|\d{1,9}[.)])(?:[ \t]+\[[ xX]\])?(?=[ \t]))/,
+				/(?<plain>\\[!-\/:-@[-`{-~])/, // \* is just a *
+				/(?<string>(?<!`)(?<tick>`+)(?!`)(?:[^\n]|\n(?![ \t]*\n))*?(?<!`)\k<tick>(?!`))/,
+				/(?<label>!?\[(?:\\.|[^[\]\\\n]|\[[^[\]\n]*\])*\](?=[([:]))/,
+				/(?<address>(?<=\])\((?:\\.|[^()\\\n]|\([^()\n]*\))*\)|(?<!\w)(?:https?:\/\/|www\.)[^\s<>)\]]+)/,
+				/(?<bold>(?<star>\*{2,3})(?![\s*])(?:\\.|[^*\\\n]|\*(?!\*))+\k<star>|(?<!\w)(?<line>_{2,3})(?![\s_])(?:\\.|[^_\\\n]|_(?!_))+\k<line>(?!\w))/,
+				/(?<italic>\*(?![\s*])(?:\\.|[^*\\\n])*(?<!\s)\*(?!\*)|(?<!\w)_(?![\s_])(?:\\.|[^_\\\n]|_(?=\w))*(?<!\s)_(?!\w))/,
+				/(?<deleted>(?<!~)~~(?![\s~])[^~\n]+~~(?!~))/,
+			].map(({ source }) => source).join("|"), "gm"),
+			hints: /\*\*[^*\s][^*\n]*\*\*|\[[^\]\n]+\]\([^)\n]+\)|^\s*[-*+] \[[ xX]\] /gm,
+			sure: /^(?:#{1,6}[ \t]+\S|`{3,}|~{3,})/m, // the code blocks inside can have more hints than the Markdown around them
+			kinds: { comment: "comment", heading: "keyword", rule: "comment", quote: "comment", bullet: "number", string: "string", label: "key", address: "type", bold: "literal", italic: "call", deleted: "comment" }, // group → colour
+		},
 	];
-	const BRACES = LANGUAGES.find(({ name }) => name === "C#"); // for code with braces or semicolons but no hints
+	const findLanguage = (name) => LANGUAGES.find((language) => language.name === name);
+	const CODE_NAMES = { json: "JSON", sql: "SQL", tsql: "SQL", cs: "C#", "c#": "C#", csharp: "C#", ts: "TypeScript", tsx: "TypeScript", typescript: "TypeScript", js: "TypeScript", jsx: "TypeScript", javascript: "TypeScript", md: "Markdown", markdown: "Markdown" }; // after ``` in Markdown → name
+	const findCodeLanguage = (codeName) => findLanguage(CODE_NAMES[codeName.toLowerCase()]);
+	const BRACES = findLanguage("C#"); // for code with braces or semicolons but no hints
 
 	/* ---------- Parsing ---------- */
 	// Returns null for plain text
 	function detectLanguage(text) {
 		const sample = text.slice(0, 20_000);
+		const certain = LANGUAGES.find(({ sure }) => sure?.test(sample));
+		if (certain) return certain;
 		let best = null;
 		let bestScore = 0;
 		for (const language of LANGUAGES) {
@@ -86,13 +114,28 @@
 		const tokens = [];
 		for (const { 0: token, index, groups } of text.matchAll(language.pattern)) {
 			const to = index + token.length;
+			if (groups.fence) {
+				tokens.push(...codeBlockTokens(groups, index, to));
+				continue;
+			}
 			const kind = tokenKind(groups, language, text.slice(to, to + 20));
 			if (kind) tokens.push({ from: index, to, kind });
 		}
 		return tokens;
 	}
 
-	function tokenKind({ comment, string, number, word }, language, after) {
+	// A Markdown code block: its ``` lines, and what's between them in the colours of its own language
+	function codeBlockTokens({ fence, codeName, code, fenceEnd = "" }, from, to) {
+		const codeFrom = from + fence.length;
+		const inside = findTokens(code, findCodeLanguage(codeName)).map((token) => ({ ...token, from: token.from + codeFrom, to: token.to + codeFrom }));
+		const tokens = [{ from, to: codeFrom, kind: "comment" }, ...inside];
+		if (fenceEnd) tokens.push({ from: to - fenceEnd.length, to, kind: "comment" });
+		return tokens;
+	}
+
+	function tokenKind(groups, language, after) {
+		if (language.kinds) return language.kinds[Object.keys(language.kinds).find((name) => groups[name])];
+		const { comment, string, number, word } = groups;
 		if (comment) return "comment";
 		if (string) return language.keys && /^\s*:/.test(after) ? "key" : "string";
 		if (number) return "number";
@@ -104,14 +147,9 @@
 	}
 
 	/* ---------- Highlighting ---------- */
-	function span(className, text) {
-		const node = document.createElement("span");
-		node.className = className;
-		node.append(text);
-		return node;
-	}
+	const span = (className, ...children) => h("span", { className }, ...children);
 
-	// Adds text with each run of tabs or spaces in its own span; styles.css draws the arrows and dots on those
+	// Adds text with each run of tabs or spaces in its own span; style.css draws the arrows and dots on those
 	function appendMarked(target, text) {
 		for (const part of text.split(/(\t+| +)/)) {
 			if (part[0] === "\t") target.append(span("white-tab", part));
@@ -133,7 +171,7 @@
 				const start = Math.max(token.from, from);
 				const end = Math.min(token.to, to);
 				if (start < end) {
-					const coloured = span(`syntax-${token.kind}`, "");
+					const coloured = span(`syntax-${token.kind}`);
 					append(coloured, text.slice(start, end));
 					append(result, text.slice(plainFrom, start));
 					result.append(coloured);
@@ -147,30 +185,102 @@
 		};
 	}
 
-	/* ---------- Line numbers ---------- */
-	// Goes just before a .code box. Tell it when the number of lines or the scroll changes
-	function LineNumbers() {
-		const numbers = document.createElement("div");
-		const element = document.createElement("div");
-		element.className = "line-numbers";
-		element.setAttribute("aria-hidden", "true");
-		element.append(numbers);
-		let shown = 0;
+	/* ---------- Highlighted box ---------- */
+	const PADDING = 12; // of the boxes, same as in style.css
 
-		function setCount(count) {
-			if (count === shown) return;
-			shown = count;
-			numbers.textContent = Array.from({ length: count }, (_, i) => i + 1).join("\n");
-			element.style.setProperty("--digits", Math.max(2, String(count).length));
+	// The coloured copy that goes behind a textarea, because a textarea can't colour its own text.
+	// lineUp() keeps it exactly behind the text
+	function Backdrop(textarea, colours) {
+		const element = h("pre", { "aria-hidden": "true" }, colours);
+
+		function lineUp() {
+			element.style.borderRightWidth = `${textarea.offsetWidth - textarea.clientWidth - 1}px`; // the scrollbar takes up room, which changes where lines wrap; less the left border
+			colours.style.transform = `translate(${-textarea.scrollLeft}px, ${-textarea.scrollTop}px)`;
 		}
 
-		function setScroll(top) {
-			numbers.style.transform = `translateY(${-top}px)`;
-		}
-
-		setCount(1);
-		return { element, setCount, setScroll };
+		return { element, lineUp };
 	}
 
-	window.parser = { LANGUAGES, detectLanguage, findTokens, painter, LineNumbers };
+	// Puts line numbers beside a textarea and colours behind it.
+	// The tool fills colours with one element per line, and says when the number of lines or the scroll changes.
+	// Lines can be different heights when they wrap, so places are measured from those elements
+	function CodeBox(textarea, colours) {
+		const backdrop = Backdrop(textarea, colours);
+		const numbers = h("div", { className: "line-numbers", "aria-hidden": "true" });
+		let count = 1;
+		let topLine = 0; // the line at the top of the box, e.g. 2.5 is halfway through the third
+
+		function setLineCount(lines) {
+			count = lines;
+			numbers.style.setProperty("--digits", Math.max(2, String(count).length));
+		}
+
+		// Where a line is, in pixels from the start of the text
+		function placeOfLine(index) {
+			const { top, height } = colours.children[index].getBoundingClientRect();
+			return { top: top - colours.getBoundingClientRect().top, height };
+		}
+
+		// The line that's y pixels from the start of the text, with how far through it as a fraction
+		function lineAt(y) {
+			let first = 0;
+			let last = count - 1;
+			while (first < last) {
+				const middle = Math.ceil((first + last) / 2);
+				if (placeOfLine(middle).top <= y) first = middle;
+				else last = middle - 1;
+			}
+			const { top, height } = placeOfLine(first);
+			return first + Math.min(1, Math.max(0, (y - top) / height));
+		}
+
+		// The reverse of lineAt
+		function placeAt(line) {
+			const index = Math.min(Math.floor(line), count - 1);
+			const { top, height } = placeOfLine(index);
+			return top + Math.min(line - index, 1) * height;
+		}
+
+		// Only the lines on screen get a number
+		function drawNumbers() {
+			const boxTop = numbers.getBoundingClientRect().top;
+			const shown = [];
+			for (let index = Math.floor(lineAt(textarea.scrollTop - PADDING)); index < count; index++) {
+				const top = colours.children[index].getBoundingClientRect().top - boxTop;
+				if (top > numbers.clientHeight) break;
+				const number = h("div", null, index + 1);
+				number.style.top = `${top}px`;
+				shown.push(number);
+			}
+			numbers.replaceChildren(...shown);
+		}
+
+		function followScroll() {
+			backdrop.lineUp();
+			if (!textarea.clientHeight) return; // hidden
+			topLine = lineAt(textarea.scrollTop);
+			drawNumbers();
+		}
+
+		// Puts the same line back at the top after the text has changed shape
+		function keepPlace() {
+			if (!textarea.clientHeight) return;
+			textarea.scrollTop = placeAt(topLine);
+			followScroll();
+		}
+
+		colours.replaceChildren(h("div", null, "\n"));
+		setLineCount(1);
+		return {
+			element: h("div", { className: "text-box" }, numbers, h("div", { className: "code" }, backdrop.element, textarea)),
+			setLineCount,
+			placeOfLine,
+			lineAt,
+			placeAt,
+			followScroll,
+			keepPlace,
+		};
+	}
+
+	window.parser = { findLanguage, findCodeLanguage, detectLanguage, findTokens, painter, Backdrop, CodeBox };
 })();

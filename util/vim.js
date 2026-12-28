@@ -7,6 +7,7 @@
 // Change    d c y + a move, iw or aw. dd cc yy  D C Y  x X s S  r + character  p P  u undo, U redo
 // Select    v by character, V by line, then d c y x s p, or o to jump to the other end
 (() => {
+	const { h, readStored, writeStored } = window.app;
 	const STORAGE_KEY = "vim";
 	const NORMAL = "NORMAL";
 	const INSERT = "INSERT";
@@ -16,7 +17,7 @@
 	const BRACKETS = { "(": ")", "[": "]", "{": "}" };
 
 	/* ---------- State ---------- */
-	let enabled = true;
+	let enabled = readStored("localStorage", STORAGE_KEY) !== "off";
 	let mode = NORMAL;
 	let pending; // what's been typed of an unfinished command, e.g. 2d3
 	let register = { text: "", linewise: false }; // what p pastes
@@ -27,18 +28,19 @@
 	const clearPending = () => { pending = { operatorCount: "", operator: "", count: "", prefix: "" }; };
 	const isVisual = () => mode === VISUAL || mode === VISUAL_LINE;
 
-	const label = document.createElement("button");
-	label.type = "button";
-	label.className = "vim-mode";
-	label.addEventListener("mousedown", (e) => e.preventDefault()); // keeps the cursor in the text box
-	label.addEventListener("click", () => setEnabled(!enabled));
+	const label = h("button", {
+		type: "button",
+		className: "vim-mode",
+		onMouseDown: (e) => e.preventDefault(), // keeps the cursor in the text box
+		onClick: () => setEnabled(!enabled),
+	});
 
 	function showMode() {
 		const typed = Object.values(pending).join("");
 		label.textContent = enabled ? `${mode} ${typed}`.trim() : "VIM OFF";
 		label.title = enabled ? "Click to turn vim off" : "Click to turn vim on";
 		label.classList.toggle("off", !enabled);
-		document.documentElement.classList.toggle("vim-block", enabled && mode !== INSERT); // hides the thin cursor, in styles.css
+		document.documentElement.classList.toggle("vim-block", enabled && mode !== INSERT); // hides the thin cursor, in style.css
 		redraw();
 	}
 
@@ -51,11 +53,7 @@
 	function setEnabled(on) {
 		enabled = on;
 		setMode(NORMAL);
-		try {
-			localStorage.setItem(STORAGE_KEY, on ? "on" : "off");
-		} catch {
-			// Storage is full or blocked: it just won't be remembered
-		}
+		writeStored("localStorage", STORAGE_KEY, on ? "on" : "off");
 	}
 
 	/* ---------- Places in the text: p is always an index into it ---------- */
@@ -247,10 +245,8 @@
 	}
 
 	// The same for a box that wraps: lays the text out in a hidden copy and looks where the character went
-	const mirror = document.createElement("div");
-	mirror.className = "vim-mirror";
-	mirror.setAttribute("aria-hidden", "true");
-	const mirrorText = mirror.appendChild(document.createTextNode(""));
+	const mirrorText = document.createTextNode("");
+	const mirror = h("div", { className: "vim-mirror", "aria-hidden": "true" }, mirrorText);
 	function findWrapped(box, p, styles) {
 		const text = `${box.value}\u200b`; // so there's always a character at p, even at the end
 		if (mirrorText.data !== text) mirrorText.data = text;
@@ -280,10 +276,7 @@
 	}
 
 	/* ---------- Block cursor: drawn over the box, which hides its own cursor outside insert mode ---------- */
-	const block = document.createElement("div");
-	block.className = "vim-cursor";
-	block.hidden = true;
-	block.setAttribute("aria-hidden", "true");
+	const block = h("div", { className: "vim-cursor", hidden: true, "aria-hidden": "true" });
 
 	function drawBlock() {
 		const box = document.activeElement;
@@ -608,11 +601,6 @@
 	window.addEventListener("resize", redraw);
 	window.addEventListener("hashchange", redraw);
 
-	try {
-		enabled = localStorage.getItem(STORAGE_KEY) !== "off";
-	} catch {
-		// Storage is blocked: start with vim on
-	}
 	setMode(NORMAL);
 	document.body.append(label, block, mirror);
 })();
