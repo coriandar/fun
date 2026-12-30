@@ -1500,6 +1500,23 @@ body.blur-pool:not(.finished) #pool + #rank-random { display: block; }
 	background: #000;
 }
 
+/* Spotify: the same size, with its player scaled to fill it (see spotifyPlayer) */
+.spotify-player {
+	aspect-ratio: 16 / 9;
+	overflow: hidden;
+	background: #000;
+	border: 1px solid var(--t-line);
+}
+
+#video-frame .spotify-player iframe,
+.spotify-player iframe {
+	display: block;
+	margin: 0;
+	aspect-ratio: auto;
+	border: 0;
+	transform-origin: 0 0;
+}
+
 /* No video: an empty outline the same size */
 .video-placeholder {
 	display: flex;
@@ -1921,6 +1938,7 @@ dialog textarea {
 	#video-dialog h3,
 	#video-frame { flex: 0 0 100%; }
 	#video-frame iframe,
+	#video-frame .spotify-player,
 	.video-placeholder { width: min(100%, var(--video)); margin: 0 auto; }
 	#video-dialog .rank-picker,
 	#video-dialog .spin-row { margin: 0; }
@@ -2062,6 +2080,7 @@ button,
 	.rank-picker { display: grid; grid-template-columns: repeat(6, minmax(0, 52px)); gap: 6px; }
 	.rank-picker .rank-opt { width: auto; height: 48px; }
 	#video-frame iframe,
+	#video-frame .spotify-player,
 	.video-placeholder { width: min(100%, calc(40dvh * 16 / 9)); margin: 0 auto; }
 
 	/* Match: the two cards side by side */

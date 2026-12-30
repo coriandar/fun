@@ -1,17 +1,17 @@
 import {
 	TIERS,
-	canEmbedVideo,
+	canEmbed,
 	cardData,
 	computeRounds,
 	el,
 	finalLocked,
-	getYouTubeId,
+	getMedia,
+	mediaPlayer,
 	openMatchesNow,
 	roundName,
 	seedTitle,
 	shuffle,
-	thirdPlaceMatch,
-	youTubePlayer
+	thirdPlaceMatch
 } from "./util.js";
 
 // A new tournament, seeded from the tier list
@@ -196,10 +196,10 @@ export function createTournamentScreen(viewport, app) {
 		function Banner(seed) {
 			const banner = el("div", "champion-banner");
 			banner.append(el("div", "champion-label", "Champion"), TeamCard(t, seed, "winner"));
-			const ytId = getYouTubeId(itemOf(t, seed).link);
-			if (ytId && canEmbedVideo() && !app.getState().matchOpen) { // after the final: once its pop-up is closed
-				const player = youTubePlayer(ytId, `${nameOf(seed)} — video`, autoplay);
-				player.className = "champion-video";
+			const media = getMedia(itemOf(t, seed).link);
+			if (media && canEmbed() && !app.getState().matchOpen) { // after the final: once its pop-up is closed
+				const player = mediaPlayer(media, `${nameOf(seed)} — ${media.ytId ? "video" : "Spotify"}`, autoplay);
+				player.classList.add("champion-video");
 				banner.append(player);
 			}
 			return banner;

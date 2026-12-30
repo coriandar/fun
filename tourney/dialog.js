@@ -1,13 +1,14 @@
 import {
 	TIERS,
 	button,
-	canEmbedVideo,
+	canEmbed,
 	cardData,
 	computeRounds,
 	el,
 	finalLocked,
-	getYouTubeId,
+	getMedia,
 	linkKey,
+	mediaPlayer,
 	openMatchesNow,
 	plural,
 	randomInt,
@@ -15,10 +16,11 @@ import {
 	roundName,
 	showToast,
 	thirdPlaceMatch,
-	withHttps,
-	youTubePlayer
+	withHttps
 } from "./util.js";
 import { penalty, spin, dice } from "./tiebreak.js";
+
+const IMAGE_SEARCH = "https://www.google.com/search?tbm=isch&q="; // the words go on the end
 
 const DEFAULT_TIEBREAKER = "penalty";
 const TIEBREAKERS = {
@@ -27,7 +29,8 @@ const TIEBREAKERS = {
 	dice: { label: "Dice", run: dice },
 };
 
-const PLAY_LIMITS = [0, 10, 20, 30, 45, 60]; // seconds a video in the pop-up plays for; 0: no limit
+const PLAY_LIMITS = [0, 10, 20, 30, 45, 60, 120, 180]; // seconds a video or song in the pop-up plays for; 0: no limit
+const playLimitLabel = (seconds) => (!seconds ? "No limit" : seconds > 60 ? `${seconds / 60} minutes` : `${seconds} seconds`);
 
 const VS_ART = `
 ██╗   ██╗███████╗
@@ -259,7 +262,7 @@ export function createDialogs(root, app) {
 				if (link !== item.link) item.linkTitle = ""; // looked up again
 				item.link = link;
 			}
-			card.replaceWith(app.createCard(item));
+			card.replaceWith(app.createCard(item, { lookup: !listOnly }));
 			if (seed) Object.assign(seed, item);
 		});
 		if (listOnly) showToast(`Edited ${plural(editing.length, "card")}`);
@@ -462,7 +465,7 @@ export function createDialogs(root, app) {
 
 	function PlayLimit(onChange) {
 		const select = make("select", {},
-			...PLAY_LIMITS.map((seconds) => make("option", { value: seconds }, seconds ? `${seconds} seconds` : "No limit"))
+			...PLAY_LIMITS.map((seconds) => make("option", { value: seconds }, playLimitLabel(seconds)))
 		);
 		select.addEventListener("change", () => {
 			app.setPlayLimit(Number(select.value));
@@ -495,11 +498,11 @@ export function createDialogs(root, app) {
 	let rankCard = null; // the card showing
 	let ranks = []; // the tiers picked for it: one, or two for the tie-breaker to choose between
 
-	let video = null; // what's showing: { ytId, title }, or { card } when there's no video that plays here
+	let video = null; // what's showing: { media, title }, or { card } when there's nothing that plays here
 
 	function playVideo() {
-		const { ytId, title, card } = video;
-		videoFrame.replaceChildren(card ? Placeholder(card.dataset) : youTubePlayer(ytId, title, true, playLimit()));
+		const { media, title, card } = video;
+		videoFrame.replaceChildren(card ? Placeholder(card.dataset) : mediaPlayer(media, title, true, playLimit()));
 	}
 
 	function showVideo(newVideo, title) {
@@ -511,15 +514,15 @@ export function createDialogs(root, app) {
 		if (!videoDialog.open) videoDialog.showModal();
 	}
 
-	function openVideo(ytId, title) {
+	function openVideo(media, title) {
 		endRanking();
-		showVideo({ ytId, title }, title);
+		showVideo({ media, title }, title);
 	}
 
 	// Instead of the video: ▶ opens the link in a new tab, or an image search when there's no link
 	function Placeholder({ name, subtitle, link }) {
 		const a = el("a", "placeholder-play", "▶\uFE0E");
-		a.href = link || `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(`${name} ${subtitle}`.trim())}`;
+		a.href = link || IMAGE_SEARCH + encodeURIComponent(`${name} ${subtitle}`.trim());
 		a.target = "_blank";
 		a.rel = "noopener noreferrer";
 		a.title = link ? `Open ${link}` : "Search";
@@ -537,8 +540,8 @@ export function createDialogs(root, app) {
 		rankNext.hidden = false;
 		renderRankPicker();
 		const { name, link } = card.dataset;
-		const ytId = getYouTubeId(link);
-		showVideo(ytId && canEmbedVideo() ? { ytId, title: name } : { card }, name);
+		const media = getMedia(link);
+		showVideo(media && canEmbed() ? { media, title: name } : { card }, name);
 	}
 
 	function renderRankPicker() {

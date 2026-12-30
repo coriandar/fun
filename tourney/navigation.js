@@ -6,6 +6,7 @@ import {
 	el,
 	expandLink,
 	fromBase64Url,
+	getSpotify,
 	getYouTubeId,
 	initials,
 	parseInput,
@@ -464,6 +465,8 @@ async function packList(raw, title, tourney, judgeNames) {
 	const packLink = (link) => {
 		const id = typeof link === "string" && getYouTubeId(withHttps(link));
 		if (id) return "~" + id;
+		const spotify = typeof link === "string" && getSpotify(link);
+		if (spotify) return `open.spotify.com/${spotify.type}/${spotify.id}`; // no ?si=…
 		return typeof link === "string" ? link.replace(/^https?:\/\/(www\.)?/i, "") : link; // other links: no https:// or www.
 	};
 

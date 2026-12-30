@@ -1,3 +1,6 @@
+const YOUTUBE = "https://www.youtube.com";
+const SPOTIFY = "https://open.spotify.com";
+
 export const TIERS = ["S", "A", "B", "C", "D", "F"];
 export const DEFAULT_TITLE = "LIST";
 const URL_RE = /https?:\/\/\S+/i;
@@ -115,7 +118,7 @@ const shortYouTubeId = (link) => /^(?:~|yt:)([\w-]{11})$/.exec(link || "")?.[1];
 // The full link again; any other link stays as it is
 export function expandLink(link) {
 	const id = shortYouTubeId(link);
-	return id ? "https://www.youtube.com/watch?v=" + id : link;
+	return id ? `${YOUTUBE}/watch?v=${id}` : link;
 }
 
 export function getYouTubeId(url) {
@@ -133,11 +136,34 @@ export function getYouTubeId(url) {
 	}
 }
 
+// { type, id } of a Spotify link: a track, album, playlist, artist, podcast or episode
+export function getSpotify(url) {
+	try {
+		const u = new URL(withHttps(url));
+		if (u.hostname !== "open.spotify.com" && u.hostname !== "play.spotify.com") return null;
+		const m = u.pathname.match(/^\/(?:intl-[\w-]+\/)?(?:embed\/)?(?:user\/[^/]+\/)?(track|album|playlist|artist|show|episode)\/([A-Za-z0-9]{22})\/?$/);
+		return m && { type: m[1], id: m[2] };
+	} catch {
+		return null;
+	}
+}
+
+// What a link plays inside the page: { ytId } or { spotify: { type, id } }. null: nothing, it opens in a new tab
+export function getMedia(link) {
+	if (!link) return null;
+	const ytId = getYouTubeId(link);
+	if (ytId) return { ytId };
+	const spotify = getSpotify(link);
+	return spotify && { spotify };
+}
+
 export function linkKey(link) {
 	if (!link) return "";
 	const url = withHttps(link);
 	const ytId = getYouTubeId(url);
 	if (ytId) return "youtube:" + ytId;
+	const spotify = getSpotify(url); // without the ?si=… that changes every time it's shared
+	if (spotify) return `spotify:${spotify.type}:${spotify.id}`;
 
 	try {
 		const u = new URL(url);
@@ -265,18 +291,58 @@ export function openMatchesNow(k) {
 	return [];
 }
 
-// Videos only play inside the page when it's served over http/https, not opened from a file
-export const canEmbedVideo = () => location.protocol === "http:" || location.protocol === "https:";
+// Videos and music only play inside the page when it's served over http/https, not opened from a file
+export const canEmbed = () => location.protocol === "http:" || location.protocol === "https:";
 
-// maxSeconds: stops the video there; 0 plays it all
-export function youTubePlayer(ytId, title, autoplay = true, maxSeconds = 0) {
+// The player for what getMedia() found. maxSeconds: stops it there; 0 plays it all
+export function mediaPlayer(media, title, autoplay = true, maxSeconds = 0) {
+	return media.spotify ? spotifyPlayer(media.spotify, title, autoplay, maxSeconds) : youTubePlayer(media.ytId, title, autoplay, maxSeconds);
+}
+
+function youTubePlayer(ytId, title, autoplay = true, maxSeconds = 0) {
 	const player = el("iframe");
-	player.src = `https://www.youtube.com/embed/${ytId}?rel=0${autoplay ? "&autoplay=1" : ""}${maxSeconds ? `&end=${maxSeconds}` : ""}`;
+	player.src = `${YOUTUBE}/embed/${ytId}?rel=0${autoplay ? "&autoplay=1" : ""}${maxSeconds ? `&end=${maxSeconds}` : ""}`;
 	player.title = title || "Video";
 	player.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
 	player.allowFullscreen = true;
 	player.referrerPolicy = "strict-origin-when-cross-origin";
 	return player;
+}
+
+// Spotify's embed. Unlike YouTube's, its link can't say when to start or stop, so it's told
+// with messages: it sends "ready" and its position, and takes "play", "pause" and "play_from_start"
+function spotifyPlayer({ type, id }, title, autoplay, maxSeconds) {
+	const player = el("iframe");
+	player.src = `${SPOTIFY}/embed/${type}/${id}?utm_source=iframe-api`; // without this it sends no messages
+	player.title = title || "Spotify";
+	player.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen; clipboard-write";
+
+	// Its player is 152 or 352 high at most, so it's scaled up to fill a box the size of a video
+	const box = el("div", "spotify-player");
+	box.append(player);
+	new ResizeObserver(() => {
+		const height = box.clientHeight >= 352 ? 352 : 152;
+		const scale = box.clientHeight / height;
+		player.style.cssText = `width: ${box.clientWidth / scale}px; height: ${height}px; transform: scale(${scale})`;
+	}).observe(box);
+
+	const send = (command) => player.contentWindow.postMessage({ command }, SPOTIFY);
+	let stopped = false; // at the limit
+	window.addEventListener("message", function onMessage({ source, data }) {
+		if (!box.isConnected) return window.removeEventListener("message", onMessage); // closed
+		if (source !== player.contentWindow) return;
+		if (data.type === "ready") {
+			send("load_complete_ack");
+			if (autoplay) send("play");
+		}
+		if (data.type === "playback_update") {
+			const { isPaused, position } = data.payload;
+			const over = maxSeconds > 0 && position >= maxSeconds * 1000;
+			if (over && !isPaused) send(stopped ? "play_from_start" : "pause"); // play, once it has stopped: from the start again
+			stopped = over && (stopped || isPaused);
+		}
+	});
+	return box;
 }
 
 const TOAST_MS = 1000;

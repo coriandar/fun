@@ -1,10 +1,10 @@
 import {
 	DEFAULT_TITLE,
 	TIERS,
-	canEmbedVideo,
+	canEmbed,
 	cardData,
 	champion,
-	getYouTubeId,
+	getMedia,
 	linkKey,
 	openMatchesNow,
 	parseInput,
@@ -65,7 +65,7 @@ const createCard = cardMaker({
 	makeDraggable: rankScreen.makeDraggable,
 	openEditor: (card) => dialogs.openEditor(card),
 	openRankView: (card) => dialogs.openRankView(card),
-	openVideo: (ytId, title) => dialogs.openVideo(ytId, title),
+	openVideo: (media, title) => dialogs.openVideo(media, title),
 });
 
 const dialogs = createDialogs(document.getElementById("dialogs-root"), {
@@ -191,20 +191,21 @@ function load() {
 	if (!Array.isArray(store.globalJudges)) store.globalJudges = []; // shared by every list with Global ticked
 
 	dialogs.setDraft(store.draft || "");
-	renderList(store.lists[store.activeId]);
+	renderList(store.lists[store.activeId], { lookup: true });
 	save();
 }
 load();
 openSharedLink();
 
-function renderList(list) {
+// lookup: find missing titles, when the page loads or the list is a new one from a share link
+function renderList(list, { lookup = false } = {}) {
 	selection.stop();
 	document.querySelectorAll(".card").forEach((c) => c.remove());
 	setTitle(list.title, true); // types itself out
-	(list.pool || []).forEach((entry) => pool.appendChild(createCard(toItem(entry))));
+	(list.pool || []).forEach((entry) => pool.appendChild(createCard(toItem(entry), { lookup })));
 	Object.entries(list.tiers || {}).forEach(([tier, entries]) => {
 		const zone = rankScreen.zone(tier);
-		if (zone) entries.forEach((entry) => zone.appendChild(createCard(toItem(entry))));
+		if (zone) entries.forEach((entry) => zone.appendChild(createCard(toItem(entry), { lookup })));
 	});
 	tournament = upgradeTournament(list.tournament);
 	// Judges: the list's own, or the shared Global list (the same array, so edits reach every Global list)
@@ -241,9 +242,9 @@ function listTitles() {
 	return new Set(Object.values(store.lists).map((list) => list.title));
 }
 
-function openList(id) {
+function openList(id, options) {
 	store.activeId = id;
-	renderList(store.lists[id]);
+	renderList(store.lists[id], options);
 	save();
 }
 
@@ -301,7 +302,7 @@ function setMatchWinner(r, m, seed) {
 	// Just crowned the champion: show the Champion page, and play their video there
 	if (seed != null && champion(tournament) === seed) {
 		champView = true;
-		if (canEmbedVideo() && getYouTubeId(tournament.seeds.find((s) => s.seed === seed).link)) autoplayChampion = true;
+		if (canEmbed() && getMedia(tournament.seeds.find((s) => s.seed === seed).link)) autoplayChampion = true;
 	}
 	save();
 	renderPage();
@@ -366,7 +367,7 @@ async function openSharedLink() {
 		judges: Array.isArray(list.judges) ? list.judges : [],
 		judgesGlobal: false,
 	};
-	openList(id);
+	openList(id, { lookup: true });
 	showToast(`Opened shared tier list “${store.lists[id].title}”`);
 }
 
@@ -485,7 +486,7 @@ async function addCards(input, imports) {
 			return false;
 		}
 		usedLinks.add(key);
-		zone.appendChild(createCard(item));
+		zone.appendChild(createCard(item, { lookup: true }));
 		return true;
 	};
 
@@ -496,7 +497,7 @@ async function addCards(input, imports) {
 		if (existing && item.list) setCardList(existing, item.list); // badge as exported
 		if (!existing) usedLinks.add(linkKey(item.link));
 		const zone = rankScreen.zone(item.rank) || pool;
-		zone.insertBefore(existing || createCard(item), zone.children[item.order - 1] ?? null);
+		zone.insertBefore(existing || createCard(item, { lookup: true }), zone.children[item.order - 1] ?? null);
 	};
 
 	// tagged: its cards keep the name of the list they're from (otherwise they become this list's own).
