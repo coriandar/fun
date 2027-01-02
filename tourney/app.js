@@ -5,12 +5,15 @@ import {
 	cardData,
 	champion,
 	getMedia,
+	getYouTubeStart,
 	linkKey,
 	openMatchesNow,
 	parseInput,
 	plural,
 	rankCards,
 	readJSON,
+	seedItem,
+	setCardLink,
 	setCardList,
 	showToast,
 	uniqueTitle,
@@ -302,7 +305,7 @@ function setMatchWinner(r, m, seed) {
 	// Just crowned the champion: show the Champion page, and play their video there
 	if (seed != null && champion(tournament) === seed) {
 		champView = true;
-		if (canEmbed() && getMedia(tournament.seeds.find((s) => s.seed === seed).link)) autoplayChampion = true;
+		if (canEmbed() && getMedia(seedItem(tournament, seed).link)) autoplayChampion = true;
 	}
 	save();
 	renderPage();
@@ -461,6 +464,7 @@ async function addCards(input, imports) {
 	const usedLinks = new Set(before.map((card) => linkKey(card.dataset.link)));
 	const claimed = new Set();
 	let skipped = 0;
+	let retimed = 0;
 	let loaded = 0;
 	let imported = 0;
 	let broken = 0;
@@ -476,6 +480,19 @@ async function addCards(input, imports) {
 		);
 		if (card) claimed.add(card);
 		return card;
+	};
+
+	// A video that's already here, added with a different start time: its cards take the new one.
+	// fill: only the cards that have none
+	const retime = (link, fill = false) => {
+		const start = getYouTubeStart(link);
+		const cards = rankCards().filter((card) => {
+			const current = getYouTubeStart(card.dataset.link);
+			return start && start !== current && !(fill && current) && linkKey(card.dataset.link) === linkKey(link);
+		});
+		cards.forEach((card) => setCardLink(card, link));
+		retimed += cards.length;
+		return cards.length > 0;
 	};
 
 	// Into Unranked (or a tier), unless its link is already here
@@ -495,6 +512,7 @@ async function addCards(input, imports) {
 		loaded++;
 		const existing = findCard(item);
 		if (existing && item.list) setCardList(existing, item.list); // badge as exported
+		if (existing) retime(item.link);
 		if (!existing) usedLinks.add(linkKey(item.link));
 		const zone = rankScreen.zone(item.rank) || pool;
 		zone.insertBefore(existing || createCard(item, { lookup: true }), zone.children[item.order - 1] ?? null);
@@ -506,7 +524,7 @@ async function addCards(input, imports) {
 		const add = (zone) => (entry) => {
 			const item = toItem(entry);
 			const from = tagged ? item.list || String(list.title || DEFAULT_TITLE) : undefined;
-			if (addNew({ ...item, list: from }, zone)) imported++;
+			if (!retime(item.link, true) && addNew({ ...item, list: from }, zone)) imported++;
 		};
 		(list.pool || []).forEach(add(pool));
 		Object.entries(list.tiers || {}).forEach(([tier, entries]) => entries.forEach(add((keepRank && rankScreen.zone(tier)) || pool)));
@@ -522,7 +540,7 @@ async function addCards(input, imports) {
 		})
 		.join("\n");
 	const rows = parseInput(text);
-	rows.filter((row) => !row.rank).forEach((row) => addNew(row));
+	rows.filter((row) => !row.rank).forEach((row) => retime(row.link) || addNew(row));
 	rows.filter((row) => row.rank).sort((a, b) => (a.order || Infinity) - (b.order || Infinity)).forEach(addRanked);
 	imports.forEach(({ id, keepRank }) => { if (store.lists[id]) importList(store.lists[id], { tagged: true, keepRank }); });
 
@@ -537,6 +555,7 @@ async function addCards(input, imports) {
 	const notes = [];
 	if (loaded) notes.push(`Loaded ${plural(loaded, "card")} into their tiers`);
 	if (imported) notes.push(`Imported ${plural(imported, "card")}`);
+	if (retimed) notes.push(`Updated the start time of ${plural(retimed, "card")}`);
 	if (skipped) notes.push(`Skipped ${plural(skipped, "duplicate")}`);
 	if (broken) notes.push(`${plural(broken, "share link")} broken or incomplete`);
 	if (notes.length) showToast(notes.join(" · "), skipped || broken ? "error" : "");

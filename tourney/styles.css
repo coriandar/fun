@@ -109,7 +109,6 @@ h1 {
 	-webkit-touch-callout: none; /* phones: holding a card picks it up, no copy/save menu */
 	background-color: #15102a;
 	border: 1px solid var(--t-line);
-	box-shadow: none;
 }
 
 /* Touch: the card being carried — lifted and outlined so it's easy to follow under the finger */
@@ -531,8 +530,7 @@ dialog .buttons button {
 	justify-content: center;
 	font-size: 0.75rem;
 	font-weight: 700;
-	border: 2px solid #555;
-	border-color: var(--t-line);
+	border: 2px solid var(--t-line);
 }
 
 #stages li.current { font-weight: 600; }
@@ -614,7 +612,6 @@ body.finished #pool .card {
 	color: var(--t-fg);
 	background: none;
 	border: 0;
-	border-radius: 0;
 	text-transform: none;
 }
 
@@ -844,8 +841,6 @@ dialog label.play-limit {
 	color: var(--t-dim);
 }
 
-dialog label.play-limit[hidden] { display: none; }
-
 /* Terminal-style ASCII "VS" */
 .vs-art {
 	margin: 0;
@@ -877,8 +872,7 @@ dialog label.play-limit[hidden] { display: none; }
 	justify-content: space-between;
 	gap: 8px;
 	padding: 6px 10px;
-	border: 1px solid #444;
-	border-style: dashed;
+	border: 1px dashed var(--t-line);
 }
 
 .judge-remove {
@@ -899,7 +893,7 @@ dialog label.play-limit[hidden] { display: none; }
 /* Judges' voting panel in the VS pop-up */
 #vs-judges:not(:empty) {
 	padding-top: 10px;
-	border-top: 1px solid #3a3a40;
+	border-top: 1px solid var(--t-line);
 }
 
 .judge-row {
@@ -965,7 +959,6 @@ dialog label.play-limit[hidden] { display: none; }
 .spin-row button.spin {
 	min-width: 160px;
 	font-weight: 700;
-	letter-spacing: 0.05em;
 }
 
 .wheel-area {
@@ -1067,7 +1060,6 @@ select {
 }
 
 .die {
-	margin: 0;
 	font-size: 1.15rem;
 	transition: transform 90ms ease-out; /* bounce and rock while tumbling */
 }
@@ -1538,10 +1530,8 @@ body.blur-pool:not(.finished) #pool + #rank-random { display: block; }
 	padding-left: 4px; /* optically centre the triangle */
 	font-size: 2rem;
 	text-decoration: none;
-	border: 1px solid rgba(255, 255, 255, 0.35);
+	border: 1px solid var(--t-line);
 	color: var(--t-fg);
-	background: transparent;
-	border-color: var(--t-line);
 }
 
 .video-placeholder .placeholder-play:focus-visible {
@@ -1677,9 +1667,8 @@ body.finished .card .play-btn.no-link { display: none; }
 	font-size: 0.8rem;
 	font-weight: 700;
 	line-height: 1;
-	border: 1px solid #666;
+	border: 1px solid var(--t-line);
 	color: var(--t-fg);
-	border-color: var(--t-line);
 }
 
 /* ---------- Colours and hover: buttons, tiers, cards, pop-ups ----------
@@ -1756,7 +1745,6 @@ body.terminal .list-drop-del {
 	color: var(--t-fg);
 	background: none;
 	border: 0;
-	border-radius: 0;
 }
 
 body.terminal .list-drop-del:hover { color: #ff8a8a; background: none; }
@@ -1812,12 +1800,6 @@ dialog textarea {
 	color: var(--t-fg);
 	border: 1px solid var(--t-line);
 	border-radius: 0;
-}
-
-#judges-list li,
-#vs-judges:not(:empty) {
-	background: transparent;
-	border-color: var(--t-line);
 }
 
 .pen-status,
@@ -1980,10 +1962,9 @@ button,
 	}
 
 	/* Header */
-	#title-row { margin-bottom: 10px; }
+	#title-row { position: relative; margin-bottom: 10px; }
 	#title { font-size: 1.25rem; padding: 2px 4px; letter-spacing: 0.04em; }
 	#list-drop-btn { min-width: 40px; min-height: 40px; padding: 0; }
-	#title-row { position: relative; }
 	.title-switch { position: static; } /* the dropdown lines up with the page's edge, not the button */
 	.list-drop { width: max-content; max-width: calc(100vw - 20px); }
 	.list-drop-item { min-height: 44px; }
@@ -2097,7 +2078,6 @@ button,
 
 	.judge-row { grid-template-columns: minmax(0, 0.7fr) minmax(0, 1fr) minmax(0, 1fr); font-size: 0.8rem; }
 	.judge-row .vote { min-height: 40px; padding: 4px; letter-spacing: 0; }
-	.spin-row { flex-wrap: wrap; }
 	.play-limit select,
 	.spin-row select,
 	.spin-row button.spin { min-height: 44px; }

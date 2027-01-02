@@ -8,6 +8,7 @@ import {
 	fromBase64Url,
 	getSpotify,
 	getYouTubeId,
+	getYouTubeStart,
 	initials,
 	parseInput,
 	rankCards,
@@ -231,19 +232,10 @@ export function createToolbar(root, app) {
 		return b;
 	}
 
-	function RankToolbar() {
-		const { clear, reset, add, shareRanking, seed } = BUTTONS;
+	function RankToolbar(...buttons) {
 		const bar = el("section", "buttons");
 		bar.id = "toolbar";
-		bar.append(...[clear, reset, add, shareRanking, seed].map(Button));
-		return bar;
-	}
-
-	// In select mode
-	function SelectingToolbar() {
-		const bar = el("section", "buttons");
-		bar.id = "toolbar";
-		bar.append(...[BUTTONS.deleteSelected, BUTTONS.editSelected].map(Button));
+		bar.append(...buttons.map(Button));
 		return bar;
 	}
 
@@ -265,9 +257,9 @@ export function createToolbar(root, app) {
 	}
 
 	const TOOLBARS = {
-		rank: RankToolbar,
+		rank: () => RankToolbar(BUTTONS.clear, BUTTONS.reset, BUTTONS.add, BUTTONS.shareRanking, BUTTONS.seed),
 		locked: LockedToolbar,
-		selecting: SelectingToolbar,
+		selecting: () => RankToolbar(BUTTONS.deleteSelected, BUTTONS.editSelected),
 		tourney: () => TourneyToolbar([BUTTONS.judge], [BUTTONS.share, BUTTONS.play]),
 		champion: () => TourneyToolbar([], [BUTTONS.share]),
 	};
@@ -463,11 +455,14 @@ export async function makeShareLink(raw, title, tournament, judges) {
 // Packs the rows, and the tournament if it has started, into the code at the end of a share link
 async function packList(raw, title, tourney, judgeNames) {
 	const packLink = (link) => {
-		const id = typeof link === "string" && getYouTubeId(withHttps(link));
-		if (id) return "~" + id;
-		const spotify = typeof link === "string" && getSpotify(link);
+		const id = getYouTubeId(withHttps(link));
+		if (id) {
+			const start = getYouTubeStart(link);
+			return `~${id}${start ? `@${start}` : ""}`;
+		}
+		const spotify = getSpotify(link);
 		if (spotify) return `open.spotify.com/${spotify.type}/${spotify.id}`; // no ?si=…
-		return typeof link === "string" ? link.replace(/^https?:\/\/(www\.)?/i, "") : link; // other links: no https:// or www.
+		return link.replace(/^https?:\/\/(www\.)?/i, ""); // other links: no https:// or www.
 	};
 
 	const out = [title];

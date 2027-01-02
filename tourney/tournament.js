@@ -9,6 +9,7 @@ import {
 	mediaPlayer,
 	openMatchesNow,
 	roundName,
+	seedItem,
 	seedTitle,
 	shuffle,
 	thirdPlaceMatch
@@ -56,10 +57,8 @@ export function createTournamentScreen(viewport, app) {
 		return screen.element.querySelector(next ? `[data-match="${next.r}:${next.m}"]` : ".trophy");
 	}
 
-	const itemOf = (t, seed) => t.seeds.find((s) => s.seed === seed);
-
 	function TeamCard(t, seed, className = "") {
-		const card = app.createCard(itemOf(t, seed), { static: true });
+		const card = app.createCard(seedItem(t, seed), { static: true });
 		card.className += ` mini ${className}`;
 		return card;
 	}
@@ -191,12 +190,12 @@ export function createTournamentScreen(viewport, app) {
 		const rounds = computeRounds(t.knockout);
 		const final = rounds[rounds.length - 1][0];
 		const third = thirdPlaceMatch(t.knockout, rounds);
-		const nameOf = (seed) => itemOf(t, seed).name;
+		const nameOf = (seed) => seedItem(t, seed).name;
 
 		function Banner(seed) {
 			const banner = el("div", "champion-banner");
 			banner.append(el("div", "champion-label", "Champion"), TeamCard(t, seed, "winner"));
-			const media = getMedia(itemOf(t, seed).link);
+			const media = getMedia(seedItem(t, seed).link);
 			if (media && canEmbed() && !app.getState().matchOpen) { // after the final: once its pop-up is closed
 				const player = mediaPlayer(media, `${nameOf(seed)} — ${media.ytId ? "video" : "Spotify"}`, autoplay);
 				player.classList.add("champion-video");

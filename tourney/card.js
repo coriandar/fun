@@ -98,7 +98,7 @@ export function cardMaker(app) {
 				app.openRankView(card); // ranking: open the card to rank it
 			} else if (media && canEmbed()) {
 				e.preventDefault();
-				app.openVideo(media, item.name);
+				app.openVideo(getMedia(card.dataset.link), item.name); // its start time can change
 			} // anything else: the normal link, in a new tab
 		}
 

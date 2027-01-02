@@ -203,7 +203,7 @@ export function penalty(container, match, nameOf, onDone, alive) {
 			put(2, keeper.c - 1, "\\O/");
 			put(3, keeper.c - 1, "/ \\");
 		} else {
-			put(keeper.row ?? 2, keeper.c - 1, keeper.pose === "left" ? "O~~" : "~~O");
+			put(keeper.row, keeper.c - 1, keeper.pose === "left" ? "O~~" : "~~O");
 		}
 		if (ball) put(ball.r, ball.c, "o");
 		pitch.textContent = rows.map((r) => r.join("")).join("\n");

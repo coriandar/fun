@@ -56,6 +56,9 @@ export const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 export const withHttps = (link) => (/^https?:\/\//i.test(link) ? link : "https://" + link);
 
+// The tournament's copy of a card
+export const seedItem = (tournament, seed) => tournament.seeds.find((s) => s.seed === seed);
+
 // "Seed 3 · S tier"
 export const seedTitle = ({ seed, tier }) => `Seed ${seed} · ${tier === "U" ? "unranked" : `${tier} tier`}`;
 
@@ -112,18 +115,18 @@ export function parseInput(text) {
 	}));
 }
 
-// Share links shorten YouTube links to "~ID" (older ones "yt:ID")
-const shortYouTubeId = (link) => /^(?:~|yt:)([\w-]{11})$/.exec(link || "")?.[1];
+// Share links shorten YouTube links to "~ID", or "~ID@90" to start 90 seconds in (older ones "yt:ID")
+const shortYouTube = (link) => /^(?:~|yt:)([\w-]{11})(?:@(\d+))?$/.exec(link || "");
 
 // The full link again; any other link stays as it is
 export function expandLink(link) {
-	const id = shortYouTubeId(link);
-	return id ? `${YOUTUBE}/watch?v=${id}` : link;
+	const [, id, start] = shortYouTube(link) || [];
+	return id ? `${YOUTUBE}/watch?v=${id}${start ? `&t=${start}` : ""}` : link;
 }
 
 export function getYouTubeId(url) {
-	const short = shortYouTubeId(url);
-	if (short) return short;
+	const short = shortYouTube(url);
+	if (short) return short[1];
 	try {
 		const u = new URL(/^[a-z][\w+.-]*:/i.test(url) ? url : "https://" + url); // "youtube.com/…" with no https://
 		const host = u.hostname.replace(/^(www|m|music)\./, "");
@@ -133,6 +136,17 @@ export function getYouTubeId(url) {
 		return /^[\w-]{11}$/.test(id || "") ? id : null;
 	} catch {
 		return null;
+	}
+}
+
+// Where a YouTube link starts, in seconds: ?t=90, ?t=90s, ?t=1m30s or ?start=90. 0: from the beginning
+export function getYouTubeStart(url) {
+	try {
+		const params = new URL(withHttps(url)).searchParams;
+		const [, h, m, s] = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/i.exec(params.get("t") || params.get("start") || "") || [];
+		return (h || 0) * 3600 + (m || 0) * 60 + Number(s || 0);
+	} catch {
+		return 0;
 	}
 }
 
@@ -148,11 +162,11 @@ export function getSpotify(url) {
 	}
 }
 
-// What a link plays inside the page: { ytId } or { spotify: { type, id } }. null: nothing, it opens in a new tab
+// What a link plays inside the page: { ytId, start } or { spotify: { type, id } }. null: nothing, it opens in a new tab
 export function getMedia(link) {
 	if (!link) return null;
 	const ytId = getYouTubeId(link);
-	if (ytId) return { ytId };
+	if (ytId) return { ytId, start: getYouTubeStart(link) };
 	const spotify = getSpotify(link);
 	return spotify && { spotify };
 }
@@ -184,6 +198,12 @@ export function setCardList(card, list) {
 	const tag = card.querySelector(".list-tag");
 	tag.textContent = initials(list);
 	tag.title = list;
+}
+
+// Another link to the same video, such as one with a different start time
+export function setCardLink(card, link) {
+	card.dataset.link = link;
+	card.querySelector(".play-btn").href = link;
 }
 
 export function toBase64Url(bytes) {
@@ -296,17 +316,66 @@ export const canEmbed = () => location.protocol === "http:" || location.protocol
 
 // The player for what getMedia() found. maxSeconds: stops it there; 0 plays it all
 export function mediaPlayer(media, title, autoplay = true, maxSeconds = 0) {
-	return media.spotify ? spotifyPlayer(media.spotify, title, autoplay, maxSeconds) : youTubePlayer(media.ytId, title, autoplay, maxSeconds);
+	return media.spotify ? spotifyPlayer(media.spotify, title, autoplay, maxSeconds) : youTubePlayer(media, title, autoplay, maxSeconds);
 }
 
-function youTubePlayer(ytId, title, autoplay = true, maxSeconds = 0) {
+function youTubePlayer({ ytId, start }, title, autoplay, maxSeconds) {
+	const params = new URLSearchParams({ rel: 0 });
+	if (autoplay) params.set("autoplay", 1);
+	if (start) {
+		params.set("start", start);
+		params.set("enablejsapi", 1); // so playFrom() can talk to it
+	} else if (maxSeconds) params.set("end", maxSeconds);
+
 	const player = el("iframe");
-	player.src = `${YOUTUBE}/embed/${ytId}?rel=0${autoplay ? "&autoplay=1" : ""}${maxSeconds ? `&end=${maxSeconds}` : ""}`;
+	player.src = `${YOUTUBE}/embed/${ytId}?${params}`;
 	player.title = title || "Video";
 	player.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
 	player.allowFullscreen = true;
 	player.referrerPolicy = "strict-origin-when-cross-origin";
+	if (start) playFrom(player, start, maxSeconds);
 	return player;
+}
+
+// YouTube ignores the start time for some videos, so once it's playing it's sent there if it's anywhere else.
+// That makes it forget an end time too, so the limit is kept here. It sends its state and position once it's
+// told "listening"
+function playFrom(player, start, maxSeconds) {
+	const send = (message) => player.contentWindow.postMessage(JSON.stringify({ ...message, id: 1, channel: "widget" }), YOUTUBE);
+	const command = (func, ...args) => send({ event: "command", func, args });
+	const seekToStart = () => command("seekTo", start, true);
+	const checkLimit = playbackLimit(maxSeconds, { pause: () => command("pauseVideo"), restart: seekToStart });
+	let playing = false;
+	let started = false; // it has been at the start time
+	let soughtAt = 0;
+
+	player.addEventListener("load", () => send({ event: "listening" }));
+	window.addEventListener("message", function onMessage({ source, data }) {
+		if (!player.isConnected) return window.removeEventListener("message", onMessage); // closed
+		if (source !== player.contentWindow) return;
+		const { playerState, duration, currentTime } = JSON.parse(data).info || {};
+		if (playerState != null) playing = playerState === 1;
+		if (duration && start >= duration) start = 0; // shorter than that: from the beginning
+		if (currentTime == null) return;
+
+		if (started) checkLimit(currentTime - start, playing);
+		else if (playing && Math.abs(currentTime - start) < 3) started = true;
+		else if (playing && Date.now() - soughtAt > 1000) { // otherwise it's on its way
+			soughtAt = Date.now();
+			seekToStart();
+		}
+	});
+}
+
+// Pauses a player at the limit (0: never). Played again after that, it restarts.
+// Returns the function to call with how many seconds it has played, and whether it's playing
+function playbackLimit(maxSeconds, { pause, restart }) {
+	let stopped = false; // at the limit
+	return (seconds, playing) => {
+		const over = maxSeconds > 0 && seconds >= maxSeconds;
+		if (over && playing) (stopped ? restart : pause)();
+		stopped = over && (stopped || !playing);
+	};
 }
 
 // Spotify's embed. Unlike YouTube's, its link can't say when to start or stop, so it's told
@@ -327,7 +396,7 @@ function spotifyPlayer({ type, id }, title, autoplay, maxSeconds) {
 	}).observe(box);
 
 	const send = (command) => player.contentWindow.postMessage({ command }, SPOTIFY);
-	let stopped = false; // at the limit
+	const checkLimit = playbackLimit(maxSeconds, { pause: () => send("pause"), restart: () => send("play_from_start") });
 	window.addEventListener("message", function onMessage({ source, data }) {
 		if (!box.isConnected) return window.removeEventListener("message", onMessage); // closed
 		if (source !== player.contentWindow) return;
@@ -335,12 +404,7 @@ function spotifyPlayer({ type, id }, title, autoplay, maxSeconds) {
 			send("load_complete_ack");
 			if (autoplay) send("play");
 		}
-		if (data.type === "playback_update") {
-			const { isPaused, position } = data.payload;
-			const over = maxSeconds > 0 && position >= maxSeconds * 1000;
-			if (over && !isPaused) send(stopped ? "play_from_start" : "pause"); // play, once it has stopped: from the start again
-			stopped = over && (stopped || isPaused);
-		}
+		if (data.type === "playback_update") checkLimit(data.payload.position / 1000, !data.payload.isPaused);
 	});
 	return box;
 }

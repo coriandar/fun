@@ -14,6 +14,7 @@ import {
 	randomInt,
 	rankCards,
 	roundName,
+	seedItem,
 	showToast,
 	thirdPlaceMatch,
 	withHttps
@@ -143,8 +144,7 @@ export function createDialogs(root, app) {
 	}
 
 	namesInput.addEventListener("input", app.save);
-	addDialog.querySelector("form").addEventListener("submit", (e) => {
-		if (e.submitter?.value !== "add") return; // Cancel — keep the text for next time
+	addDialog.querySelector("form").addEventListener("submit", () => {
 		const text = namesInput.value;
 		namesInput.value = "";
 		app.addCards(text, [...importOptions.querySelectorAll(".import-row")]
@@ -303,7 +303,6 @@ export function createDialogs(root, app) {
 		try {
 			shareLink = await app.makeShareLink(shareRaw);
 		} catch {
-			shareLink = "";
 			shareMode = "raw";
 			showToast("This browser can't make share links — showing the rows instead", "error");
 		}
@@ -662,7 +661,7 @@ export function createDialogs(root, app) {
 		}
 
 		const fillSide = (seed, container) => {
-			const item = tournament.seeds.find((s) => s.seed === seed);
+			const item = seedItem(tournament, seed);
 			const card = app.createCard(item, { static: true });
 			if (match.winner != null) card.classList.add(match.winner === seed ? "winner" : "loser");
 
@@ -703,7 +702,7 @@ export function createDialogs(root, app) {
 		let v = tournament.votes[key];
 		if (!v || v.a !== match.a || v.b !== match.b) v = { a: match.a, b: match.b, by: {} };
 
-		const nameOf = (seed) => tournament.seeds.find((s) => s.seed === seed)?.name ?? `#${seed}`;
+		const nameOf = (seed) => seedItem(tournament, seed)?.name ?? `#${seed}`;
 		// How this match was decided, if a tie-breaker was used (older saves stored v.wheel)
 		const tb = v.tiebreak ?? (v.wheel != null ? { seed: v.wheel, method: "wheel" } : null);
 		const decidedBy = tb && tb.seed === match.winner ? TIEBREAKERS[tb.method] : null;
@@ -735,8 +734,9 @@ export function createDialogs(root, app) {
 			judgeVotes.appendChild(tiebreakRow(decidedBy ? `Decided by ${decidedBy.label}: ${nameOf(tb.seed)}.` : "Can't decide?"));
 			return;
 		}
-		const countA = judges.filter((j) => v.by[j] === match.a).length;
-		const countB = judges.filter((j) => v.by[j] === match.b).length;
+		const votesFor = (seed) => judges.filter((j) => v.by[j] === seed).length;
+		const countA = votesFor(match.a);
+		const countB = votesFor(match.b);
 		const waiting = judges.length - countA - countB;
 
 		judges.forEach((judge) => {
@@ -749,10 +749,9 @@ export function createDialogs(root, app) {
 					else v.by[judge] = seed;
 					tournament.votes[key] = v;
 
-					const a = judges.filter((j) => v.by[j] === match.a).length;
-					const bCount = judges.filter((j) => v.by[j] === match.b).length;
-					if (a + bCount === judges.length && a !== bCount) {
-						app.setMatchWinner(r, m, a > bCount ? match.a : match.b); // everyone voted: majority wins
+					const [a, b] = [votesFor(match.a), votesFor(match.b)];
+					if (a + b === judges.length && a !== b) {
+						app.setMatchWinner(r, m, a > b ? match.a : match.b); // everyone voted: majority wins
 					} else {
 						app.save();
 						app.renderPage();
